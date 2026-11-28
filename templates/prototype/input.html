@@ -1,0 +1,81 @@
+{% extends "prototype/base.html" %}
+{% block head %}
+<style>
+  /* Study Guide (opinto-opas.metropolia.fi) tokens only: grey page, white r5 areas, Roboto Slab 400 headings,
+     Bootstrap form controls (#ced4da border, r6) with the Study Guide's #ff5000 focus border. */
+  .in-wrap { max-width: 1136px; margin: 8px auto 32px; padding: 0 8px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 8px; align-items: start; }
+  .in-card { background: var(--surface); border-radius: var(--r); padding: 24px 32px 28px; }
+  .in-wrap h1 { font: 400 35.2px/1.2 var(--display); color: var(--ink); margin: 0; }
+  .in-wrap hr { border: 0; border-top: 1px solid rgba(0,0,0,.25); margin: 16px 0; }
+  .in-lead { font-size: 16px; line-height: 1.6; max-width: 62ch; margin: 0 0 24px; }
+  .field { display: grid; gap: 6px; margin-bottom: 20px; }
+  .field label { font-size: 15px; font-weight: 500; color: var(--ink); }
+  .field .hint { font-size: 14px; color: var(--muted); margin-top: -2px; }
+  .field textarea { width: 100%; resize: vertical; border: 1px solid var(--field); border-radius: var(--r-btn); padding: 8px 12px; font: 16px/1.5 var(--sans); color: var(--ink-2); background: #fff; transition: border-color 140ms var(--ease); }
+  .field textarea::placeholder { color: var(--muted); }
+  .field textarea:hover, .field textarea:focus-visible { border-color: var(--accent); outline: none; }
+  #course { min-height: 128px; }
+  #plan { min-height: 216px; }
+  .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
+  .in-actions .note { font-size: 14px; color: var(--muted); margin-left: 8px; }
+
+  .in-side { position: sticky; top: 8px; padding: 20px 24px 24px; }
+  .in-side h2 { font: 400 22.4px/1.3 var(--display); color: var(--ink); margin: 0 0 4px; }
+  .in-side .sub { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .rows li { display: grid; grid-template-columns: 14px 1fr; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+  .rows li::before { content: "›"; color: var(--accent); font-weight: 700; }
+  .rows li span { grid-column: 2; display: block; font-size: 13px; color: var(--muted); }
+  .rows li.ai::before { content: "✦"; color: var(--ink); font-weight: 400; font-size: 13px; }
+  .in-side .foot { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+
+  @media (max-width: 960px) { .in-wrap { grid-template-columns: 1fr; } .in-side { position: static; } }
+  @media (max-width: 560px) {
+    .in-card { padding: 20px; }
+    .in-wrap h1 { font-size: 28px; }
+    .in-actions .btn { flex: 1 1 100%; }
+    .in-actions .note { margin: 4px 0 0; }
+  }
+</style>
+{% endblock %}
+{% block body %}
+<main class="in-wrap">
+  <section class="in-card" aria-labelledby="in-h">
+    <h1 id="in-h">Implementation plan checker for Metropolia teachers</h1><hr>
+    <p class="in-lead">Paste a course implementation plan. Six rule checks from Metropolia's study guidelines find the missing parts, AI drafts each one, and you accept, edit or reject every draft before anything is copied back.</p>
+    <form method="post" action="/prototype/results">
+      <input type="hidden" name="variant" value="{{ variant }}">
+      <div class="field">
+        <label for="course">Course description</label>
+        <span class="hint" id="course-hint">From the curriculum: Credits, Objective, Content</span>
+        <textarea id="course" name="course" aria-describedby="course-hint" placeholder="Paste the course page from the curriculum"></textarea>
+      </div>
+      <div class="field">
+        <label for="plan">Implementation plan</label>
+        <span class="hint" id="plan-hint">Every section of the implementation, from Learning outcomes to Exam dates</span>
+        <textarea id="plan" name="plan" aria-describedby="plan-hint" placeholder="Paste the implementation plan"></textarea>
+      </div>
+      <div class="in-actions">
+        <button type="submit" class="btn btn-primary">Check the plan</button>
+        <button type="button" class="btn" id="load">Load an example plan</button>
+        <span class="note">The example is an invented 5 cr course.</span>
+      </div>
+    </form>
+  </section>
+  <aside class="in-card in-side" aria-labelledby="checks-h">
+    <h2 id="checks-h">Six rule checks</h2>
+    <p class="sub">Each one cites the Metropolia rule it comes from.</p>
+    <ul class="rows">
+      {% for label, src in checks %}<li>{{ label }}<span>§ {{ src }}</span></li>{% endfor %}
+      <li class="ai">Grade criteria concrete enough<span>AI judgement, checked against the plan's own criteria</span></li>
+    </ul>
+    <p class="foot">Every AI draft has to pass the same rules before you see it.</p>
+  </aside>
+</main>
+<script>
+  document.getElementById('load').onclick = () => {
+    document.getElementById('course').value = {{ example_course|tojson }};
+    document.getElementById('plan').value = {{ example_plan|tojson }};
+  };
+</script>
+{% endblock %}

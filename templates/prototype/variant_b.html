@@ -1,0 +1,109 @@
+{% extends "prototype/base.html" %}
+{# Variant B: Inline suggestions. Drafted fixes sit inside the plan text, like suggested edits in a word processor. #}
+{% block bodyclass %}vb{% endblock %}
+{% block crumb %}<span class="crumb">/ Introduction to Data Visualisation</span>{% endblock %}
+{% block appbar_right %}<a class="link-btn" href="/prototype?variant=b">← Edit input</a>{% endblock %}
+{% block head %}
+<style>
+  body.vb { background: #e9e7e1; }
+  .tools { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 14px; padding: 9px 24px; background: #f4f3ef; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .mode { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--new); background: var(--new-bg); padding: 4px 11px; border-radius: 99px; font-size: 13px; }
+  .tools .cnt { color: var(--ink-2); }
+  .tools .cnt b { font-variant-numeric: tabular-nums; }
+  .tools .spacer { flex: 1; }
+  .page { width: 820px; max-width: calc(100% - 48px); margin: 28px auto 140px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 30px rgba(0,0,0,.06); padding: 64px 84px 72px; }
+  .lede { display: flex; align-items: center; gap: 14px; margin: -28px -36px 36px; padding: 14px 18px; border-radius: 10px; background: #fff6ef; border: 1px solid #f6d5bf; }
+  .lede .ico { width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .lede p { margin: 0; flex: 1; font-size: 14.5px; }
+  .lede p b { display: block; font-size: 15px; }
+  .page h1 { font: 700 30px/1.2 var(--serif); margin: 0 0 4px; letter-spacing: -0.01em; }
+  .page .meta { color: var(--muted); font-size: 14px; margin: 0 0 30px; }
+  .sec { position: relative; margin-top: 24px; }
+  .sec::before { content: ""; position: absolute; left: -30px; top: 2px; bottom: 2px; width: 3px; border-radius: 3px; background: var(--bar, transparent); }
+  .sec h2 { font: 600 13.5px/1.3 var(--sans); margin: 0 0 6px; color: var(--ink-2); }
+  .ptext { font: 16.5px/1.7 var(--serif); white-space: pre-line; margin: 0; }
+  del { color: var(--sev-must); text-decoration-thickness: 1.5px; background: #fdf1ef; }
+  ins { text-decoration: none; color: var(--new); background: var(--new-bg); border-bottom: 1.5px solid var(--new); }
+  ins.block { display: block; margin-top: 10px; padding: 8px 12px; border-bottom: 0; box-shadow: inset 3px 0 0 var(--new); border-radius: 0 6px 6px 0; }
+  ins.block.big { font-size: 17px; padding: 12px 16px; }
+  .trigger { text-decoration: underline dotted var(--c); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .merged { box-shadow: inset 0 -1.5px 0 #b9dcc6; }
+  .merged.block { display: block; margin-top: 10px; box-shadow: none; }
+
+  /* the suggestion's own controls, attached directly under the change */
+  .sg { margin: 8px 0 4px; border-left: 3px solid var(--c); padding: 8px 0 8px 12px; font-size: 13.5px; }
+  .sg-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sg-line b { font-weight: 600; font-size: 14px; flex: 1 1 160px; min-width: 0; }
+  .sg-line .spacer { flex: 1; }
+  .sg-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+  .sg-n { font: 700 11px/1 var(--sans); color: var(--c); }
+  .sg-meta { margin-top: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); }
+  .why-btn { border: 0; background: none; padding: 0; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; font-size: 13px; }
+  .sg-why { margin: 6px 0 0; color: var(--ink-2); max-width: 600px; }
+  .sg .levels { margin: 10px 0 6px; }
+  .sg .level-why { color: var(--ai); margin: 0 0 4px; }
+  .sg textarea.edit { margin-top: 8px; }
+  .sg.featured { background: #fffaf6; border-radius: 0 8px 8px 0; padding: 12px 14px 12px 14px; }
+  .sg.done { padding: 3px 0 3px 12px; border-left-color: var(--line-2); color: var(--muted); }
+  .sg.done .sg-line b { font-weight: 500; color: var(--muted); font-size: 13px; }
+  .must { --c: var(--sev-must); } .should { --c: var(--sev-should); } .suggestion { --c: var(--sev-suggestion); }
+  .passed-foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .passed-foot b { color: var(--new); }
+</style>
+{% endblock %}
+{% block body %}
+<div class="tools" id="tools"></div>
+<main class="page" id="page"></main>
+{% endblock %}
+{% block script %}
+<script>
+  const openWhy = new Set(['ai_use']);
+  function seg(s) {
+    if (!s.issue) return esc(s.text);
+    const i = s.issue, st = S[i.id];
+    if (i.mode === 'append') return st.status === 'pending' ? `<span class="trigger ${i.severity}" id="q-${i.id}">${esc(s.text)}</span>` : esc(s.text);
+    if (isApplied(i.id)) return `<span class="merged" id="q-${i.id}">${esc(st.text)}</span>`;
+    if (st.status === 'rejected') return `<span id="q-${i.id}">${esc(s.text)}</span>`;
+    return `<span id="q-${i.id}"><del>${esc(s.text)}</del>${st.editing ? '' : ` <ins>${esc(st.text)}</ins>`}</span>`;
+  }
+  function suggestion(i) {
+    const st = S[i.id], featured = i.id === 'ai_use';
+    let html = '';
+    if (i.mode === 'append') {
+      if (isApplied(i.id)) html += `<span class="merged block ptext">${esc(st.text)}</span>`;
+      else if (st.status === 'pending' && !st.editing) html += `<ins class="block ptext ${featured ? 'big' : ''}">${esc(st.text)}</ins>`;
+    }
+    if (st.status !== 'pending' && !st.editing) {
+      return html + `<div class="sg done"><div class="sg-line"><b>${esc(i.title)}</b>${actions(i)}</div></div>`;
+    }
+    return html + `<div class="sg ${i.severity} ${featured ? 'featured' : ''}" id="bar-${i.id}">
+      <div class="sg-line"><span class="sg-n">#${num(i)}</span>${sevChip(i)}${originBadge(i)}<b>${esc(i.title)}</b><span class="spacer"></span><span class="sg-acts">${actions(i)}</span></div>
+      <div class="sg-meta">${sourceLine(i)}<span class="check">${esc(i.check)}</span><button class="why-btn" data-act="why" data-id="${i.id}">${openWhy.has(i.id) ? 'Hide why' : 'Why?'}</button></div>
+      ${openWhy.has(i.id) ? `<p class="sg-why">${esc(i.why)}</p>` : ''}
+      ${featured ? levelPicker(i) + `<p class="level-why">✦ ${esc(i.level_reason)}</p>` : ''}
+      ${st.editing ? `<textarea class="edit" data-edit="${i.id}">${esc(st.text)}</textarea>` : ''}
+    </div>`;
+  }
+  function render() {
+    const c = counts();
+    document.getElementById('tools').innerHTML = `<span class="mode">✎ Suggesting</span>
+      <span class="cnt"><b>${c.pending}</b> open suggestions · <b>${c.applied}</b> accepted · <b>${c.rejected}</b> rejected</span>
+      <span class="spacer"></span><button class="btn btn-primary btn-sm" data-act="copy">Copy revised plan</button>`;
+    const ai = byId('ai_use');
+    const lede = S.ai_use.status === 'pending' ? `<div class="lede"><span class="ico">!</span><p><b>Most important: students can't tell whether they may use AI.</b>The plan names no AI-use level. A draft is waiting in “Learning Activities and AI Use”.</p><button class="btn btn-sm" data-act="jump" data-id="ai_use">Go to it ↓</button></div>` : '';
+    document.getElementById('page').innerHTML = lede +
+      `<h1>${esc(D.plan.title)}</h1><p class="meta">${esc(D.plan.meta)}</p>` +
+      D.plan.sections.map(sec => {
+        const open = issuesIn(sec.id).filter(i => S[i.id].status === 'pending');
+        const bar = open.length ? `--bar: var(--sev-${open[0].severity})` : '';
+        return `<section class="sec" style="${bar}"><h2>${esc(sec.heading)}</h2><p class="ptext">${segments(sec).map(seg).join('')}</p>${issuesIn(sec.id).map(suggestion).join('')}</section>`;
+      }).join('') +
+      `<div class="passed-foot"><b>✓ ${D.passed.length} rule checks passed:</b> ${D.passed.map(p => `${esc(p.label)} (<a href="${p.url}" target="_blank" rel="noopener">${esc(p.source)}</a>)`).join(' · ')}</div>`;
+  }
+  function variantAct(act, id) {
+    if (act === 'why') { openWhy.has(id) ? openWhy.delete(id) : openWhy.add(id); render(); }
+    if (act === 'jump') { const el = document.getElementById('bar-' + id); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(el); }
+  }
+  update();
+</script>
+{% endblock %}

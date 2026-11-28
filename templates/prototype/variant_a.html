@@ -1,0 +1,139 @@
+{% extends "prototype/base.html" %}
+{# Variant A: Side by side. Plan on the left with problem passages highlighted, issue cards on the right. #}
+{% block bodyclass %}va{% endblock %}
+{% block crumb %}<span class="crumb">/ Introduction to Data Visualisation</span>{% endblock %}
+{% block appbar_right %}<a class="link-btn" href="/prototype?variant=a">← Edit input</a>{% endblock %}
+{% block head %}
+<style>
+  body.va { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .va-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(420px, 1fr); }
+  .va-doc { overflow: auto; padding: 36px 48px 120px; }
+  .sheet { max-width: 700px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 48px 56px 56px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .sheet .eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+  .sheet h1 { font: 700 28px/1.2 var(--serif); margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sheet .meta { color: var(--muted); margin: 0 0 28px; font-size: 14px; }
+  .sheet h2 { font: 600 13.5px/1.3 var(--sans); margin: 26px 0 6px; color: var(--ink-2); }
+  .ptext { font: 16px/1.65 var(--serif); white-space: pre-line; }
+  .hl { background: var(--bg); box-shadow: inset 0 -2px 0 var(--c); color: inherit; padding: 1px 1px; border-radius: 2px; cursor: pointer; }
+  .hl sup { font: 700 10px/1 var(--sans); color: #fff; background: var(--c); border-radius: 99px; padding: 2px 5px; margin-left: 3px; vertical-align: 3px; }
+  .hl.is-active { outline: 2px solid var(--c); outline-offset: 1px; }
+  .hl-must { --c: var(--sev-must); --bg: var(--sev-must-bg); }
+  .hl-should { --c: var(--sev-should); --bg: var(--sev-should-bg); }
+  .hl-suggestion { --c: var(--sev-suggestion); --bg: var(--sev-suggestion-bg); }
+  .new { background: var(--new-bg); box-shadow: inset 0 -2px 0 var(--new); border-radius: 2px; }
+  .new.block, .gap { display: block; margin-top: 10px; padding: 8px 12px; border-radius: 6px; }
+  .new.block { box-shadow: inset 3px 0 0 var(--new); }
+  .gap { border: 1.5px dashed var(--c); color: var(--c); font: 600 13px/1.4 var(--sans); background: color-mix(in srgb, var(--bg) 50%, #fff); cursor: pointer; }
+  .gap.is-active { border-style: solid; }
+
+  .va-side { overflow: auto; border-left: 1px solid var(--line); background: #fbfaf7; padding: 22px 22px 120px; }
+  .side-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .side-head h2 { font: 600 20px/1.2 var(--sans); margin: 0; letter-spacing: -0.01em; }
+  .side-head .sub { color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+  .bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; display: flex; margin: 12px 0 18px; }
+  .bar i { display: block; height: 100%; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s; }
+  .card:hover { border-color: var(--line-2); }
+  .card.is-active { border-color: var(--ink); }
+  .card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card .n { font: 700 11px/1 var(--sans); width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; }
+  .card h3 { font: 600 15.5px/1.3 var(--sans); margin: 10px 0 8px; }
+  .card blockquote { margin: 0 0 8px; padding: 2px 0 2px 10px; border-left: 2px solid var(--line-2); font: italic 14px/1.5 var(--serif); color: var(--ink-2); }
+  .card blockquote cite { display: block; font: normal 12px/1.4 var(--sans); color: var(--muted); margin-top: 2px; }
+  .card .why { font-size: 14px; color: var(--ink-2); margin: 0 0 6px; }
+  .draft { margin: 12px 0 10px; border: 1px solid #d7ebdf; background: #f5fbf7; border-radius: 8px; padding: 10px 12px; }
+  .draft-label { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .draft-text { font: 15px/1.55 var(--serif); margin: 0; }
+  .acts { display: flex; align-items: center; gap: 6px; }
+  .card.done { padding: 10px 14px; background: #f8f7f3; }
+  .card.done h3 { margin: 0; font-size: 14px; flex: 1; color: var(--ink-2); }
+  .card.done .card-top { flex-wrap: nowrap; }
+  .card.featured { border: 1px solid var(--ink); box-shadow: 0 6px 20px rgba(29,29,27,.08); padding: 18px 18px 16px; }
+  .card.featured h3 { font-size: 18px; }
+  .start { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-ink); margin-left: auto; }
+  .card .levels { margin: 12px 0 4px; grid-template-columns: repeat(2, 1fr); }
+  .level-why { font-size: 13px; color: var(--ai); margin: 6px 0 0; }
+  .passed { margin-top: 18px; font-size: 14px; }
+  .passed summary { cursor: pointer; color: var(--new); font-weight: 600; }
+  .passed ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+  .passed li { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); }
+  .passed li a { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+</style>
+{% endblock %}
+{% block body %}
+<main class="va-main">
+  <div class="va-doc" id="doc"></div>
+  <aside class="va-side" id="side"></aside>
+</main>
+{% endblock %}
+{% block script %}
+<script>
+  let active = 'ai_use';
+  const doc = document.getElementById('doc'), side = document.getElementById('side');
+
+  function seg(s) {
+    if (!s.issue) return esc(s.text);
+    const i = s.issue, st = S[i.id].status;
+    if (i.mode === 'replace' && isApplied(i.id)) return `<span class="new" id="q-${i.id}">${esc(S[i.id].text)}</span>`;
+    if (st === 'pending') return `<mark class="hl hl-${i.severity} ${active === i.id ? 'is-active' : ''}" id="q-${i.id}" data-act="focus-card" data-id="${i.id}">${esc(s.text)}<sup>${num(i)}</sup></mark>`;
+    return `<span id="q-${i.id}">${esc(s.text)}</span>`;
+  }
+  function appendSlot(i) {
+    if (isApplied(i.id)) return `<span class="new block">${esc(S[i.id].text)}</span>`;
+    if (S[i.id].status === 'pending') return `<span class="gap hl-${i.severity} ${active === i.id ? 'is-active' : ''}" data-act="focus-card" data-id="${i.id}">+ Missing: ${esc(i.missing)} (issue ${num(i)})</span>`;
+    return '';
+  }
+  function renderDoc() {
+    return `<div class="sheet"><p class="eyebrow">Implementation plan</p><h1>${esc(D.plan.title)}</h1><p class="meta">${esc(D.plan.meta)}</p>` +
+      D.plan.sections.map(sec => `<section><h2>${esc(sec.heading)}</h2><div class="ptext">${segments(sec).map(seg).join('')}${issuesIn(sec.id).filter(i => i.mode === 'append').map(appendSlot).join('')}</div></section>`).join('') +
+      `</div>`;
+  }
+  function card(i) {
+    const st = S[i.id], featured = i.id === 'ai_use', sec = D.plan.sections.find(s => s.id === i.section);
+    if (st.status !== 'pending' && !st.editing) {
+      return `<article class="card done ${active === i.id ? 'is-active' : ''}" id="card-${i.id}" data-act="focus-doc" data-id="${i.id}">
+        <div class="card-top"><span class="n">${num(i)}</span><h3>${esc(i.title)}</h3><div class="acts">${actions(i)}</div></div></article>`;
+    }
+    return `<article class="card ${featured ? 'featured' : ''} ${active === i.id ? 'is-active' : ''}" id="card-${i.id}" data-act="focus-doc" data-id="${i.id}">
+      <div class="card-top"><span class="n">${num(i)}</span>${sevChip(i)}${originBadge(i)}${featured ? '<span class="start">Start here</span>' : ''}</div>
+      <h3>${esc(i.title)}</h3>
+      <blockquote>“${esc(i.quote)}”<cite>${esc(sec.heading)}</cite></blockquote>
+      <p class="why">${esc(i.why)}</p>
+      ${sourceLine(i)}
+      ${featured ? levelPicker(i) + `<p class="level-why">✦ ${esc(i.level_reason)}</p>` : ''}
+      <div class="draft"><div class="draft-label"><span>✦ AI draft</span><span class="check">${esc(i.check)}</span></div>${draftBody(i)}</div>
+      <div class="acts">${actions(i)}</div>
+    </article>`;
+  }
+  function renderSide() {
+    const c = counts();
+    const sevs = ['must', 'should', 'suggestion'].map(s => [s, D.issues.filter(i => i.severity === s).length]);
+    return `<div class="side-head"><div><h2>${c.total} issues to review</h2>
+        <div class="sub">${sevs.map(([s, n]) => `${n} ${SEV[s].toLowerCase()}`).join(' · ')} · ${c.done} of ${c.total} decided</div></div>
+        <button class="btn btn-primary btn-sm" data-act="copy">Copy revised plan</button></div>
+      <div class="bar"><i style="width:${c.applied / c.total * 100}%;background:var(--new)"></i><i style="width:${c.rejected / c.total * 100}%;background:var(--line-2)"></i></div>` +
+      D.issues.map(card).join('') +
+      `<details class="passed"><summary>✓ ${D.passed.length} rule checks passed</summary><ul>${D.passed.map(p => `<li>${esc(p.label)}<a href="${p.url}" target="_blank" rel="noopener">§ ${esc(p.source)}</a></li>`).join('')}</ul></details>`;
+  }
+  function render() { doc.innerHTML = renderDoc(); side.innerHTML = renderSide(); }
+
+  function setActive(id) {
+    active = id;
+    document.querySelectorAll('.is-active').forEach(x => x.classList.remove('is-active'));
+    document.querySelectorAll(`#q-${id}, #card-${id}, .gap[data-id="${id}"]`).forEach(x => x.classList.add('is-active'));
+  }
+  function variantAct(act, id) {
+    if (act === 'focus-doc') {
+      setActive(id);
+      const el = document.querySelector(`.gap[data-id="${id}"]`) || document.getElementById('q-' + id);
+      el && el.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(el);
+    }
+    if (act === 'focus-card') {
+      setActive(id);
+      const el = document.getElementById('card-' + id);
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); flash(el);
+    }
+  }
+  update();
+</script>
+{% endblock %}

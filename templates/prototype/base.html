@@ -1,0 +1,247 @@
+<!doctype html>
+<!-- PROTOTYPE: throwaway. See prototype_app.py. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Plan Assistant: implementation plan checker for Metropolia teachers{% if variant %} (prototype {{ variant|upper }}){% endif %}</title>
+<meta name="description" content="Checks a Metropolia course implementation plan against six study-guideline rules, drafts each missing part with AI, and lets the teacher accept, edit or reject every draft.">
+<meta name="theme-color" content="#e5e4e7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Roboto+Slab:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Tokens taken from Metropolia's Study Guide, opinto-opas.metropolia.fi (css/index.css + Bootstrap, read 28.11.2026):
+     page #e5e4e7 (their tiled background's ground), white content areas r5 p16, Roboto Slab 400 headings
+     (h1 2.2rem, h2 1.4rem, h3 1.2rem), Roboto body 16/24, links #34d, primary button #bd462a,
+     orange #ff5000 (chevrons, focus, highlights), surface #f5f5f5, borders #e5e5e5/#dee2e6,
+     tints #d2f2f0 ("present") and #f2dad4 ("future"), green #228b22. Both fonts are free (Google Fonts). */
+  :root {
+    --paper: #e5e4e7; --surface: #fff; --surface-2: #f5f5f5; --ink: #000; --ink-2: #212529; --muted: #5a6268; --line: #dee2e6; --line-2: #c8c8c8; --field: #ced4da;
+    --accent: #ff5000; --accent-ink: #bd462a; --link: #34d; --action: #bd462a; --hover: #e5e5e5; --hover-2: #d5d6d8;
+    --ease: cubic-bezier(.2,.8,.2,1); --ease-enter: cubic-bezier(.22,1,.36,1);
+    --btn: #bd462a; --teal: #d2f2f0; --peach: #f2dad4; --green: #228b22;
+    --mint: var(--teal); --pink: var(--peach); --yellow: var(--peach);
+    --sev-must: #bd462a; --sev-must-bg: #f2dad4;
+    --sev-should: #ff5000; --sev-should-bg: #f2dad4;
+    --sev-suggestion: #5a6268; --sev-suggestion-bg: #f5f5f5;
+    --ai: #212529; --ai-bg: #d2f2f0;
+    --new: #228b22; --new-bg: #d2f2f0;
+    --sans: Roboto, system-ui, -apple-system, sans-serif;
+    --serif: var(--sans);
+    --display: "Roboto Slab", "Open Sans", serif;
+    --r: 5px; --r-btn: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 16px/1.5 var(--sans); color: var(--ink-2); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  a { color: var(--link); text-decoration: underline; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { cursor: default; }
+
+  .appbar { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 max(24px, calc((100vw - 1136px) / 2)); background: var(--surface); position: relative; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 400 20px/1 var(--display); color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .brand-mark { width: 26px; height: 26px; background: var(--ink); border-radius: var(--r); display: grid; place-items: center; }
+  .brand-mark svg { width: 15px; height: 15px; }
+  .appbar .crumb { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .appbar .spacer { flex: 1; }
+  .proto-note { font-size: 12px; color: var(--muted); border: 1px dashed var(--line-2); border-radius: 99px; padding: 3px 10px; }
+  .link-btn { color: var(--link); font-size: 15px; white-space: nowrap; }
+  @media (max-width: 560px) {
+    .appbar { padding: 0 16px; gap: 12px; }
+    .appbar .crumb, .proto-note { display: none; }
+    .brand { font-size: 17px; }
+    .proto-switch .state { display: none; }
+  }
+
+  /* badges */
+  .sev { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; padding: 2px 9px; border-radius: var(--r); white-space: nowrap; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); }
+  .sev::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .sev-must { --dot: var(--action); }
+  .sev-should { --dot: var(--accent); }
+  .sev-suggestion { --dot: var(--muted); }
+  .origin { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; padding: 2px 9px; border-radius: var(--r); white-space: nowrap; color: var(--ink); }
+  .origin-rule { border: 1px solid var(--ink); background: var(--surface); }
+  .origin-ai { background: var(--ai-bg); border: 1px solid #a9dcd8; }
+  .source { font-size: 15px; }
+  .source::before { content: "§\00a0"; color: var(--ink); text-decoration: none; display: inline-block; }
+  .source-ai { color: var(--ink-2); }
+  .source-ai::before { content: "✦ "; }
+  .check { font-size: 13px; color: var(--new); }
+
+  /* buttons: exactly the Study Guide's (Bootstrap 5.3 .btn + index.css):
+     .btn 6px 12px, 16px/1.5, weight 400, radius 6px; .btn-primary #bd462a/#fff, hover #e5e5e5/#000;
+     a secondary's hover #d5d6d8. Motion from the taste kit: 1px step on hover, 1px sink + .985 on press. */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); border-radius: var(--r-btn); font: 400 16px/1.5 var(--sans); text-decoration: none; white-space: nowrap;
+    transition: transform 120ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease); }
+  .btn-primary, .btn-accept { background: var(--btn); border-color: var(--btn); color: #fff; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--link); text-decoration: underline; }
+  .btn:hover { background: var(--hover-2); border-color: var(--hover-2); color: #000; }
+  .btn-primary:hover, .btn-accept:hover { background: var(--hover); border-color: var(--hover); color: #000; }
+  .btn-ghost:hover { background: var(--surface-2); border-color: var(--surface-2); }
+  @media (hover: hover) and (pointer: fine) { .btn:hover { transform: translateY(-1px); transition-duration: 150ms; } }
+  .btn:active { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
+  .btn-sm { padding: 4px 8px; font-size: 14px; }
+  .status { font-size: 14px; padding: 2px 9px; border-radius: var(--r); color: var(--ink); }
+  .status-accepted, .status-edited { background: var(--teal); }
+  .status-rejected { background: var(--surface-2); }
+
+  textarea.edit { width: 100%; min-height: 120px; font: 16px/1.6 var(--sans); color: var(--ink-2); border: 1px solid var(--field); border-radius: var(--r-btn); padding: 8px 12px; resize: vertical; background: #fff; }
+  textarea.edit { transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease); }
+  textarea.edit:hover, textarea.edit:focus-visible { border-color: var(--accent); outline: none; }
+
+  /* AI-use level picker (traffic light) */
+  .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .lvl { position: relative; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 8px 10px; display: grid; gap: 1px; color: var(--ink); overflow: hidden; }
+  .lvl { transition: border-color 150ms var(--ease), background-color 150ms var(--ease), transform 150ms var(--ease); }
+  .lvl:hover:not(:disabled):not(.on) { background: var(--surface-2); color: #000; }
+  .lvl .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-bottom: 4px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
+  .lvl-label { font-size: 13px; font-weight: 500; line-height: 1.25; }
+  .lvl-hint { font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .lvl-ai { position: absolute; top: 0; right: 0; font-size: 12px; background: var(--ai-bg); padding: 2px 8px; border-bottom-left-radius: var(--r); }
+  .lvl.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: #fff; }
+  .lvl:disabled:not(.on) { opacity: .45; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-property: color, background-color, border-color, opacity !important; } }
+  .flash { animation: flash 1s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 4px rgba(255,80,0,.55); } 100% { box-shadow: 0 0 0 4px rgba(255,80,0,0); } }
+
+  /* floating variant switcher: deliberately not part of the design being judged */
+  .proto-switch { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 4px; background: #111; color: #fff; border-radius: 99px; padding: 5px; box-shadow: 0 8px 28px rgba(0,0,0,.35); font: 13px/1 var(--sans); }
+  .proto-switch button { background: transparent; color: #fff; border: 0; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; }
+  .proto-switch button:hover { background: #333; }
+  .proto-switch .lbl { padding: 0 10px; white-space: nowrap; }
+  .proto-switch .lbl b { color: #ffb38a; }
+  .proto-switch .state { padding: 0 12px 0 10px; border-left: 1px solid #333; color: #aaa; white-space: nowrap; font-variant-numeric: tabular-nums; }
+</style>
+{% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<header class="appbar">
+  <a class="brand" href="/prototype">
+    <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    Course Plan Assistant
+  </a>
+  {% block crumb %}{% endblock %}
+  <span class="spacer"></span>
+  {% block appbar_right %}{% endblock %}
+  <span class="proto-note">Prototype · mock results</span>
+</header>
+
+{% block body %}{% endblock %}
+
+{% if variant and variants and data %}
+<nav class="proto-switch" aria-label="Prototype variant switcher">
+  <button type="button" onclick="cycleVariant(-1)" aria-label="Previous variant">‹</button>
+  <span class="lbl"><b>{{ variant|upper }}</b> · {{ variants[variant] }}</span>
+  <button type="button" onclick="cycleVariant(1)" aria-label="Next variant">›</button>
+  <span class="state" id="proto-state"></span>
+</nav>
+<script>
+  // ---- shared prototype state (in memory only; resets on reload) ----
+  const D = {{ data|tojson }};
+  const S = {};
+  D.issues.forEach(i => S[i.id] = { status: 'pending', text: i.draft, level: i.level || null, editing: false });
+  const byId = id => D.issues.find(i => i.id === id);
+  const num = i => D.issues.indexOf(i) + 1;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const SEV = { must: 'Must fix', should: 'Should fix', suggestion: 'Suggestion' };
+  const sevChip = i => `<span class="sev sev-${i.severity}">${SEV[i.severity]}</span>`;
+  const originBadge = i => i.origin === 'rule'
+    ? `<span class="origin origin-rule" title="Found by a Python rule check">§ Rule</span>`
+    : `<span class="origin origin-ai" title="Found by the AI's judgement">✦ AI</span>`;
+  const sourceLine = i => i.source
+    ? `<a class="source" href="${i.source.url}" target="_blank" rel="noopener">${esc(i.source.label)}</a>`
+    : `<span class="source source-ai">${esc(i.reasoning)}</span>`;
+  const isDone = id => S[id].status !== 'pending';
+  const isApplied = id => S[id].status === 'accepted' || S[id].status === 'edited';
+  const issuesIn = secId => D.issues.filter(i => i.section === secId);
+
+  // Split a plan section into plain text and the passages issues quote.
+  function segments(sec) {
+    const qs = issuesIn(sec.id).map(i => ({ i, at: sec.text.indexOf(i.quote) })).filter(x => x.at >= 0).sort((a, b) => a.at - b.at);
+    const out = []; let pos = 0;
+    for (const { i, at } of qs) {
+      if (at > pos) out.push({ text: sec.text.slice(pos, at) });
+      out.push({ text: i.quote, issue: i });
+      pos = at + i.quote.length;
+    }
+    if (pos < sec.text.length) out.push({ text: sec.text.slice(pos) });
+    return out;
+  }
+  function revisedText(sec) {
+    let t = segments(sec).map(s => s.issue && s.issue.mode === 'replace' && isApplied(s.issue.id) ? S[s.issue.id].text : s.text).join('');
+    issuesIn(sec.id).filter(i => i.mode === 'append' && isApplied(i.id)).forEach(i => t += '\n\n' + S[i.id].text);
+    return t;
+  }
+  const revisedPlain = () => `${D.plan.title}\n${D.plan.meta}\n\n` + D.plan.sections.map(s => `${s.heading}\n${revisedText(s)}`).join('\n\n');
+  function counts() {
+    const c = { pending: 0, accepted: 0, edited: 0, rejected: 0 };
+    D.issues.forEach(i => c[S[i.id].status]++);
+    c.applied = c.accepted + c.edited; c.done = c.applied + c.rejected; c.total = D.issues.length;
+    return c;
+  }
+
+  // Shared small pieces. Each variant owns its own layout.
+  function levelPicker(i, cls = '') {
+    return `<div class="levels ${cls}" role="radiogroup" aria-label="AI-use level">` + D.levels.map(l =>
+      `<button type="button" class="lvl ${S[i.id].level === l.key ? 'on' : ''}" data-act="level" data-id="${i.id}" data-level="${l.key}" style="--c:${l.color}" ${isDone(i.id) ? 'disabled' : ''}>
+        <span class="dot"></span><span class="lvl-label">${l.label}</span><span class="lvl-hint">${l.hint}</span>
+        ${l.key === i.level ? '<span class="lvl-ai">✦ AI pick</span>' : ''}
+      </button>`).join('') + `</div>`;
+  }
+  function draftBody(i) {
+    return S[i.id].editing
+      ? `<textarea class="edit" data-edit="${i.id}">${esc(S[i.id].text)}</textarea>`
+      : `<p class="draft-text">${esc(S[i.id].text)}</p>`;
+  }
+  function actions(i, { accept = 'Accept' } = {}) {
+    const st = S[i.id];
+    if (st.editing) return `<button class="btn btn-accept btn-sm" data-act="save" data-id="${i.id}">Save &amp; accept</button><button class="btn btn-ghost btn-sm" data-act="cancel" data-id="${i.id}">Cancel</button>`;
+    if (st.status === 'pending') return `<button class="btn btn-accept btn-sm" data-act="accept" data-id="${i.id}">✓ ${accept}</button><button class="btn btn-sm" data-act="edit" data-id="${i.id}">✎ Edit</button><button class="btn btn-ghost btn-sm" data-act="reject" data-id="${i.id}">✕ Reject</button>`;
+    const label = { accepted: '✓ Accepted', edited: '✓ Accepted with edits', rejected: '✕ Rejected' }[st.status];
+    return `<span class="status status-${st.status}">${label}</span><button class="btn btn-ghost btn-sm" data-act="undo" data-id="${i.id}">Undo</button>`;
+  }
+  function flash(el) { if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+
+  const ACTS = {
+    accept: id => { S[id].status = 'accepted'; window.afterDecide && afterDecide(id); update(); },
+    reject: id => { S[id].status = 'rejected'; window.afterDecide && afterDecide(id); update(); },
+    undo: id => { S[id].status = 'pending'; update(); },
+    edit: id => { S[id].editing = true; update(); const t = document.querySelector(`[data-edit="${id}"]`); t && (t.focus(), t.setSelectionRange(t.value.length, t.value.length)); },
+    cancel: id => { S[id].editing = false; update(); },
+    save: id => { S[id].text = document.querySelector(`[data-edit="${id}"]`).value; S[id].editing = false; S[id].status = 'edited'; window.afterDecide && afterDecide(id); update(); },
+    level: (id, b) => { S[id].level = b.dataset.level; S[id].text = byId(id).drafts[b.dataset.level]; update(); },
+    copy: (id, b) => { navigator.clipboard.writeText(revisedPlain()).then(() => { b.textContent = 'Copied ✓'; setTimeout(() => update(), 1400); }); },
+  };
+  document.addEventListener('click', e => {
+    if (e.target.closest('textarea, a')) return;
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const { act, id } = b.dataset;
+    if (ACTS[act]) ACTS[act](id, b); else if (window.variantAct) variantAct(act, id, b);
+  });
+
+  function update() {
+    render();
+    const c = counts();
+    document.getElementById('proto-state').textContent = `${c.accepted} accepted · ${c.edited} edited · ${c.rejected} rejected · ${c.pending} open`;
+  }
+
+  // ---- variant switcher ----
+  const KEYS = Object.keys(D.variants);
+  function cycleVariant(step) {
+    const k = KEYS[(KEYS.indexOf(D.variant) + step + KEYS.length) % KEYS.length];
+    const u = new URL(location.href); u.searchParams.set('variant', k);
+    location.replace(u.pathname + u.search);
+  }
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft') cycleVariant(-1);
+    if (e.key === 'ArrowRight') cycleVariant(1);
+  });
+</script>
+{% endif %}
+{% block script %}{% endblock %}
+</body>
+</html>

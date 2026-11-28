@@ -1,0 +1,219 @@
+{% extends "prototype/base.html" %}
+{# Variant C: Step by step. One issue at a time with progress, then a review screen with the revised plan.
+   Layout follows the Study Guide (opinto-opas.metropolia.fi): a side menu and a content area, white r5 on the grey page. #}
+{% block bodyclass %}vc{% endblock %}
+{% block crumb %}<span class="crumb">/ Introduction to Data Visualisation</span>{% endblock %}
+{% block appbar_right %}<a class="link-btn" href="/prototype?variant=c">Edit plan</a>{% endblock %}
+{% block head %}
+<style>
+  /* Only Study Guide tokens: #e5e4e7 page, #fff areas r5, #f5f5f5 hover rows, #dee2e6 lines,
+     #000 headings in Roboto Slab 400 (h1 35.2 / h2 22.4 / h3 19.2), #212529 body, #ff5000 chevrons and focus,
+     #bd462a primary, #d2f2f0 and #f2dad4 tints, #228b22 done, #34d links. */
+  .vc-shell { max-width: 1136px; margin: 8px auto 32px; padding: 0 8px; display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 8px; align-items: start; }
+  .vc-shell > * { background: var(--surface); border-radius: var(--r); }
+
+  /* side menu, as the Study Guide's .roo-sidemenu */
+  .vc-side { position: sticky; top: 8px; padding: 16px 8px 8px; grid-column: 1; grid-row: 1; }
+  .side-title { font: 400 19.2px/1.3 var(--display); color: var(--ink); margin: 0 8px 4px; }
+  .side-count { font-size: 14px; color: var(--muted); margin: 0 8px 10px; }
+  .side-bar { display: flex; gap: 3px; margin: 0 8px 12px; }
+  .side-bar i { flex: 1; height: 4px; border-radius: 2px; background: #e5e5e5; }
+  .side-bar i.applied { background: var(--new); }
+  .side-bar i.rejected { background: var(--line-2); }
+  .side-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .side-item { width: 100%; display: grid; grid-template-columns: 16px 1fr 18px; align-items: start; gap: 6px; text-align: left; border: 0; background: none; color: var(--ink-2); padding: 10px 8px; border-radius: var(--r); font-size: 15px; line-height: 1.4; transition: background-color 150ms var(--ease); }
+  .side-item:hover { background: var(--surface-2); color: #000; }
+  .side-item .chev { color: transparent; font-weight: 700; }
+  .side-item.cur { color: #000; font-weight: 500; }
+  .side-item.cur .chev { color: var(--accent); }
+  .side-item .state { text-align: right; font-weight: 700; }
+  .side-item .state.applied { color: var(--new); }
+  .side-item .state.rejected { color: var(--muted); }
+  .side-item .sub { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 1px; }
+  .side-list li + li { border-top: 1px solid var(--surface-2); }
+  .side-list li.review { border-top: 1px solid var(--line); margin-top: 4px; }
+
+  /* content area */
+  .vc-main { grid-column: 2; grid-row: 1; padding: 24px 32px 0; min-height: calc(100vh - 64px - 40px); display: flex; flex-direction: column; }
+  .vc-main.swap > * { animation: swap 200ms var(--ease-enter) both; }
+  @keyframes swap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin: 0 0 8px; }
+  .eyebrow .most { color: var(--ink); border: 1px solid var(--accent); border-radius: var(--r); padding: 0 8px; font-size: 13px; font-weight: 500; }
+  .vc-main h1 { font: 400 35.2px/1.2 var(--display); color: var(--ink); margin: 0; }
+  .vc-main hr { border: 0; border-top: 1px solid rgba(0,0,0,.25); margin: 16px 0; }
+  .lead { font-size: 16px; line-height: 1.6; max-width: 62ch; margin: 0 0 16px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 32px; padding: 12px 16px; background: var(--surface-2); border-radius: var(--r); }
+  .facts div { display: grid; gap: 4px; }
+  .facts dt { font-size: 13px; color: var(--muted); }
+  .facts dd { margin: 0; font-size: 15px; }
+  .block-h { font: 400 22.4px/1.3 var(--display); color: var(--ink); margin: 0 0 12px; }
+  .pick { margin-bottom: 32px; }
+  .levels.big { gap: 8px; }
+  .levels.big .lvl { padding: 14px 14px 12px; min-height: 96px; }
+  .levels.big .dot { width: 14px; height: 14px; margin-bottom: 8px; }
+  .levels.big .lvl-label { font-size: 16px; }
+  .levels.big .lvl-hint { font-size: 14px; }
+  .level-why { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; max-width: 72ch; }
+  .level-why b { font-weight: 500; }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin-bottom: 24px; }
+  .pane { padding: 0; display: flex; flex-direction: column; }
+  .pane + .pane { border-left: 1px solid var(--line); }
+  .pane-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .pane-h h3 { font: 400 19.2px/1.3 var(--display); color: var(--ink); margin: 0; }
+  .pane-h .meta { font-size: 13px; color: var(--muted); text-align: right; }
+  .pane-h .meta .ok { color: var(--new); font-weight: 700; }
+  .pane.before .pane-h { background: var(--surface-2); }
+  .pane.after .pane-h { background: var(--teal); }
+  .pane-b { padding: 14px 16px 18px; }
+  .how { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .ptext { font: 16px/1.6 var(--sans); white-space: pre-line; margin: 0; color: var(--ink-2); }
+  .ptext mark { color: inherit; background: var(--peach); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: .2rem; text-underline-offset: 3px; }
+  .pane .draft-text { font: 16px/1.6 var(--sans); margin: 0; color: #000; }
+
+  .decide { position: sticky; bottom: 0; margin: auto -32px 0; padding: 12px 32px; background: var(--surface); border-top: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); display: flex; align-items: center; gap: 8px; }
+  .decide .spacer { flex: 1; }
+  .decided { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .decided .tag { border-radius: var(--r); padding: 2px 10px; }
+  .decided .tag.applied { background: var(--teal); }
+  .decided .tag.rejected { background: var(--surface-2); }
+  body.vc .proto-switch { bottom: 76px; }
+
+  /* review */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 16px; }
+  .stats div { background: var(--surface-2); border-radius: var(--r); padding: 10px 14px; font-size: 14px; color: var(--muted); }
+  .stats b { display: block; font: 400 28px/1.2 var(--display); color: var(--ink); }
+  .legend { font-size: 14px; color: var(--muted); margin: 24px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .legend i { width: 14px; height: 14px; border-radius: 3px; background: var(--teal); display: inline-block; }
+  .sheet { border: 1px solid var(--line); border-radius: var(--r); padding: 20px 24px 24px; margin-bottom: 24px; }
+  .sheet .t1 { font: 400 28px/1.2 var(--display); color: var(--ink); margin: 0 0 4px; }
+  .sheet .meta { color: var(--muted); font-size: 14px; margin: 0; }
+  .sheet h3 { font: 400 19.2px/1.3 var(--display); color: var(--ink); margin: 20px 0 4px; }
+  .new { background: var(--teal); }
+  .new.block { display: block; margin-top: 8px; padding: 8px 12px; border-radius: var(--r); }
+
+  @media (max-width: 960px) {
+    .vc-shell { grid-template-columns: 1fr; }
+    .vc-side, .vc-main { grid-column: 1; grid-row: auto; }
+    .vc-side { position: static; }
+    .vc-main { padding: 20px 20px 0; min-height: 0; }
+    .decide { margin: 24px -20px 0; padding: 12px 20px; }
+    .levels.big { grid-template-columns: repeat(2, 1fr); }
+    .compare { grid-template-columns: 1fr; }
+    .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .vc-main h1 { font-size: 28px; }
+    .decide { position: static; flex-wrap: wrap; gap: 8px; }
+    .decide .spacer { display: none; }
+    .decide .btn { flex: 1 1 0; padding: 6px 8px; }
+    .decide .btn-ghost { order: 9; flex-basis: 100%; }
+    .decided { flex-basis: 100%; }
+    .levels.big { grid-template-columns: 1fr; }
+    .facts { gap: 8px 20px; }
+  }
+</style>
+{% endblock %}
+{% block body %}
+<div class="vc-shell">
+  <main class="vc-main" id="stage"></main>
+  <nav class="vc-side" id="side" aria-label="Issues in this plan"></nav>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+  const N = D.issues.length;
+  let step = 0; // 0..N-1 = an issue, N = review screen
+  let shown = -1; // last step drawn, so the swap motion runs only when the step changes
+  window.afterDecide = () => { step = Math.min(step + 1, N); };
+  const stateOf = i => isApplied(i.id) ? 'applied' : S[i.id].status === 'rejected' ? 'rejected' : '';
+  const checkLine = i => `<span class="ok" aria-hidden="true">✓</span> ${esc(i.check.replace(/\s*✓/g, ''))}`;
+
+  function renderSide() {
+    const c = counts();
+    return `<p class="side-title">Issues</p>
+      <p class="side-count">${c.done} of ${N} decided · ${c.applied} fixed</p>
+      <div class="side-bar" aria-hidden="true">${D.issues.map(i => `<i class="${stateOf(i)}"></i>`).join('')}</div>
+      <ol class="side-list">` +
+      D.issues.map((i, k) => `<li><button class="side-item ${k === step ? 'cur' : ''}" data-act="goto" data-id="${k}" ${k === step ? 'aria-current="step"' : ''}>
+          <span class="chev" aria-hidden="true">›</span>
+          <span>${esc(i.title)}<span class="sub">${SEV[i.severity]} · ${i.origin === 'rule' ? 'Rule' : 'AI'}</span></span>
+          <span class="state ${stateOf(i)}">${isApplied(i.id) ? '✓' : S[i.id].status === 'rejected' ? '✕' : ''}</span>
+        </button></li>`).join('') +
+      `<li class="review"><button class="side-item ${step === N ? 'cur' : ''}" data-act="goto" data-id="${N}" ${step === N ? 'aria-current="step"' : ''}>
+          <span class="chev" aria-hidden="true">›</span><span>Review the revised plan</span><span class="state"></span></button></li></ol>`;
+  }
+  function sectionWithMark(i) {
+    const sec = D.plan.sections.find(s => s.id === i.section);
+    return segments(sec).map(s => s.issue === i ? `<mark>${esc(s.text)}</mark>` : esc(s.text)).join('');
+  }
+  function decideBar(i, k) {
+    const st = S[i.id];
+    const prev = k > 0 ? `<button class="btn btn-ghost" data-act="back">Previous issue</button>` : '';
+    if (st.editing) return `<div class="decide">${prev}<span class="spacer"></span>
+        <button class="btn" data-act="cancel" data-id="${i.id}">Cancel editing</button>
+        <button class="btn btn-primary" data-act="save" data-id="${i.id}">Save and accept</button></div>`;
+    if (st.status === 'pending') return `<div class="decide">${prev}<span class="spacer"></span>
+        <button class="btn" data-act="reject" data-id="${i.id}">Reject draft</button>
+        <button class="btn" data-act="edit" data-id="${i.id}">Edit draft</button>
+        <button class="btn btn-primary" data-act="accept" data-id="${i.id}">Accept draft</button></div>`;
+    const label = { accepted: 'Draft accepted', edited: 'Draft accepted with your edits', rejected: 'Draft rejected' }[st.status];
+    return `<div class="decide">${prev}<span class="spacer"></span>
+        <span class="decided"><span class="tag ${stateOf(i)}">${label}</span><button class="btn btn-ghost" data-act="undo" data-id="${i.id}">Undo</button></span>
+        <button class="btn btn-primary" data-act="next">${k === N - 1 ? 'Review the revised plan' : 'Go to next issue'}</button></div>`;
+  }
+  function renderIssue(i) {
+    const featured = i.id === 'ai_use', sec = D.plan.sections.find(s => s.id === i.section), k = D.issues.indexOf(i);
+    const level = D.levels.find(l => l.key === i.level);
+    return `<p class="eyebrow">Issue ${k + 1} of ${N}${featured ? '<span class="most">Most important</span>' : ''}</p>
+      <h1>${esc(i.title)}</h1><hr>
+      <p class="lead">${esc(i.why)}</p>
+      <dl class="facts">
+        <div><dt>Severity</dt><dd>${sevChip(i)}</dd></div>
+        <div><dt>Found by</dt><dd>${originBadge(i)}</dd></div>
+        <div><dt>${i.source ? 'Rule source' : 'Basis'}</dt><dd>${sourceLine(i)}</dd></div>
+      </dl>
+      ${featured ? `<section class="pick" aria-labelledby="lvl-h"><h2 class="block-h" id="lvl-h">AI-use level for this course</h2>${levelPicker(i, 'big')}
+        <p class="level-why"><b>Why the AI suggests “${esc(level.label)}”:</b> ${esc(i.level_reason)}</p></section>` : ''}
+      <section aria-labelledby="chg-h"><h2 class="block-h" id="chg-h">Suggested change</h2>
+      <div class="compare">
+        <div class="pane before"><div class="pane-h"><h3>Current text</h3><span class="meta">${esc(sec.heading)}</span></div>
+          <div class="pane-b"><p class="ptext">${sectionWithMark(i)}</p></div></div>
+        <div class="pane after"><div class="pane-h"><h3>AI draft</h3><span class="meta">${checkLine(i)}</span></div>
+          <div class="pane-b"><p class="how">${i.mode === 'append' ? 'Added to the end of the section' : 'Replaces the highlighted text'}</p>${draftBody(i)}</div></div>
+      </div></section>
+      ${decideBar(i, k)}`;
+  }
+  function renderReview() {
+    const c = counts();
+    const doc = D.plan.sections.map(sec => {
+      const body = segments(sec).map(s => s.issue && s.issue.mode === 'replace' && isApplied(s.issue.id) ? `<span class="new">${esc(S[s.issue.id].text)}</span>` : esc(s.text)).join('') +
+        issuesIn(sec.id).filter(i => i.mode === 'append' && isApplied(i.id)).map(i => `<span class="new block">${esc(S[i.id].text)}</span>`).join('');
+      return `<h3>${esc(sec.heading)}</h3><p class="ptext">${body}</p>`;
+    }).join('');
+    return `<p class="eyebrow">Review</p>
+      <h1>Revised implementation plan</h1><hr>
+      <div class="stats"><div><b>${c.accepted}</b>accepted</div><div><b>${c.edited}</b>edited</div><div><b>${c.rejected}</b>rejected</div><div><b>${c.pending}</b>still open</div></div>
+      <p class="lead">${c.pending ? `${c.pending} issue${c.pending > 1 ? 's are' : ' is'} still open. Open ${c.pending > 1 ? 'them' : 'it'} from the list to decide, or copy the plan as it is.` : 'Every issue has a decision. Copy the plan and paste it into the implementation in Peppi.'}</p>
+      <p class="legend"><i aria-hidden="true"></i>Text from the assistant that you accepted</p>
+      <article class="sheet" aria-labelledby="plan-t"><h2 class="t1" id="plan-t">${esc(D.plan.title)}</h2><p class="meta">${esc(D.plan.meta)}</p>${doc}</article>
+      <div class="decide"><button class="btn btn-ghost" data-act="back">Previous issue</button><span class="spacer"></span><button class="btn btn-primary" data-act="copy">Copy revised plan</button></div>`;
+  }
+  function render() {
+    document.getElementById('side').innerHTML = renderSide();
+    const stage = document.getElementById('stage');
+    stage.innerHTML = step === N ? renderReview() : renderIssue(D.issues[step]);
+    stage.classList.toggle('swap', shown !== step && shown !== -1);
+    if (shown !== step) { void stage.offsetWidth; }
+    shown = step;
+  }
+  function variantAct(act, id) {
+    if (act === 'goto') step = +id;
+    if (act === 'next') step = Math.min(step + 1, N);
+    if (act === 'back') step = Math.max(step - 1, 0);
+    window.scrollTo(0, 0); update();
+  }
+  update();
+</script>
+{% endblock %}

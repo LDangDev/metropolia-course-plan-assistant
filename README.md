@@ -97,6 +97,13 @@ An earlier run the same day, before two validation fixes and a fuller AI-use pro
 - The drafter is one small interface (`course_plan/drafter.py`), so a local model (for example through Ollama) could replace OpenAI and keep plan text on the teacher's machine.
 - This is a teacher's helper, not an official Metropolia tool, and it uses no Metropolia logo.
 
+## Limits
+
+- **English plans only.** The parser recognises only Metropolia's English headings, each on its own line. A Finnish plan, or one with reworded headings, is reported as missing sections. See "What I'd do next".
+- **A pass is not a compliance certificate.** There are seven rule checks, not the whole regulations. They match patterns (hours, percentages, AI-level keywords), so unusual phrasing can be missed or misread.
+- **The AI check tests the rules, not the teaching.** It checks that drafted hours are within ±15%, that weightings sum to 100%, that one AI level is named and that quoted text exists. It can't tell whether a draft suits the course, so read every draft before accepting it.
+- **Small samples.** The evaluation is one run on 12 invented plans. The evidence is 20 hand-picked English plans, not a random sample. Treat the numbers as signals, not measurements.
+
 ## What I'd do next
 
 - **Finnish plans.** About 80% of implementations are in Finnish; the parser and the prompts would need Finnish headings and wording.

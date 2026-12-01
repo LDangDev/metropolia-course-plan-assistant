@@ -17,11 +17,10 @@ issue id. The drafters then need an answer for that kind.
 import json
 import logging
 
-from course_plan.parser import parse_plan
+from course_plan.parser import GRADE_HEADINGS, parse_plan
 from course_plan.revise import apply
 from course_plan.rules import (
     AI_LEVELS,
-    GRADE_SECTIONS,
     HOURS_PER_CREDIT,
     THRESHOLD_WORDS,
     ai_levels,
@@ -29,7 +28,6 @@ from course_plan.rules import (
     check_grade_criteria,
     check_weightings,
     check_workload,
-    grade_of,
     sentences,
     stated_hours,
     weightings,
@@ -73,13 +71,13 @@ def validate_grade_criteria(answer, course, plan, plan_text, issue):
     criteria = answer.get("criteria")
     if not isinstance(criteria, dict):
         return None
-    missing = [h for h in GRADE_SECTIONS if h not in plan["sections"]]
-    texts = [criteria.get(grade_of(h)) for h in missing]
+    missing = {grade: h for grade, h in GRADE_HEADINGS.items() if h not in plan["sections"]}
+    texts = [criteria.get(grade) for grade in missing]
     if not all(isinstance(t, str) and t.strip() not in ("", "-") for t in texts):
         return None
     # The draft goes into the first missing section. Any further grades follow with their own
     # headings, so the revised plan reads (and parses) as one section per grade.
-    draft = "\n\n".join([texts[0]] + [f"{h}\n{t}" for h, t in zip(missing[1:], texts[1:])])
+    draft = "\n\n".join([texts[0]] + [f"{h}\n{t}" for h, t in zip(list(missing.values())[1:], texts[1:])])
     if check_grade_criteria(course, with_draft(plan_text, issue, draft)):
         return None
     return {"draft": draft, "check": "Draft re-checked: criteria for grades 1, 3 and 5 are present ✓"}
@@ -160,13 +158,13 @@ def check_vague_answer(raw, course, plan, plan_text):
     if quote not in plan_text:
         return rejected("vague-criteria", "quote not found in the plan")
     # The quote must come from one of the grade criteria; that is the section the rewrite goes into.
-    section = next((h for h in GRADE_SECTIONS if quote in plan["sections"].get(h, "")), None)
-    if not section:
+    found = next(((g, h) for g, h in GRADE_HEADINGS.items() if quote in plan["sections"].get(h, "")), None)
+    if not found:
         return rejected("vague-criteria", "quote is not from the grade criteria")
+    grade, section = found
     issue = VAGUE_ISSUE | {"section": section, "quote": quote, "reasoning": reasoning}
     if check_grade_criteria(course, with_draft(plan_text, issue, draft)):
         return rejected("vague-criteria", "the draft failed the rule re-check")
-    grade = grade_of(section)
     return issue | {
         "draft": draft,
         "check": f"Draft re-checked: the quote is copied exactly from the grade {grade} criteria, and grade {grade} still has criteria ✓. "
@@ -178,7 +176,7 @@ VAGUE_ISSUE = {
     "id": "vague-criteria",
     "severity": "should",
     "origin": "ai",
-    "section": GRADE_SECTIONS[0],
+    "section": GRADE_HEADINGS["1"],
     "mode": "replace",
     "title": "Grade criteria are vague",
     "quote": "",
@@ -190,7 +188,7 @@ VAGUE_ISSUE = {
 def judge_criteria(drafter, course_text, plan_text, course, plan):
     """The one AI judgement check: are the existing grade criteria concrete enough to grade by?
     Returns the AI issue (with a rewrite), None when they are, or an "AI check failed" issue."""
-    if not any(h in plan["sections"] for h in GRADE_SECTIONS):
+    if not any(h in plan["sections"] for h in GRADE_HEADINGS.values()):
         return None  # nothing to judge; a missing grade is the grade-criteria rule's job
     for attempt in range(1, ATTEMPTS + 1):
         verdict = check_vague_answer(drafter.draft("vague-criteria", course_text, plan_text), course, plan, plan_text)

@@ -18,8 +18,8 @@ import logging
 import os
 import time
 
-from course_plan.parser import parse_course, parse_plan
-from course_plan.rules import GRADE_SECTIONS, HOURS_PER_CREDIT, grade_of, sentences, weightings
+from course_plan.parser import ASSESSMENT, GRADE_HEADINGS, LEARNING_OUTCOMES, WORKLOAD, parse_course, parse_plan
+from course_plan.rules import HOURS_PER_CREDIT, sentences, weightings
 
 # Share of the total hours per activity in the mock workload draft.
 WORKLOAD_SHARES = [("lectures", 0.10), ("lab sessions", 0.20), ("weekly assignments", 0.30), ("final project", 0.33)]
@@ -35,14 +35,14 @@ def mock_workload(course_text, plan_text):
     parts.append(("exam and revision", total - sum(hours for _, hours in parts)))
     breakdown = ", ".join(f"{name} {hours} h" for name, hours in parts)
     return {
-        "quote": plan["sections"].get("Student workload", ""),
+        "quote": plan["sections"].get(WORKLOAD, ""),
         "draft": f"Total workload {total} h ({credits:g} cr × {HOURS_PER_CREDIT} h): {breakdown}.",
     }
 
 
 def mock_weightings(course_text, plan_text):
     """Adds weightings, or replaces the first sentence with percentages when the plan already has some."""
-    text = parse_plan(plan_text)["sections"].get("Assessment methods and criteria", "")
+    text = parse_plan(plan_text)["sections"].get(ASSESSMENT, "")
     return {
         "quote": next((s for s in sentences(text) if weightings(s)), ""),
         "draft": "Weekly assignments 30%, final project 50%, exam 20%. "
@@ -60,7 +60,7 @@ GRADE_WORDING = {
 
 def learning_outcomes(plan):
     """The plan's learning outcomes as short phrases (its dash-list lines, or the whole text)."""
-    text = plan["sections"].get("Learning outcomes", "")
+    text = plan["sections"].get(LEARNING_OUTCOMES, "")
     items = [line.strip("–-• ").rstrip(".") for line in text.splitlines() if line.strip()[:1] in "–-•"]
     return items or [text.rstrip(".")]
 
@@ -71,15 +71,15 @@ def criteria_from_outcomes(grade, plan):
 
 def mock_grade_criteria(course_text, plan_text):
     plan = parse_plan(plan_text)
-    missing = [grade_of(heading) for heading in GRADE_SECTIONS if heading not in plan["sections"]]
+    missing = [grade for grade, heading in GRADE_HEADINGS.items() if heading not in plan["sections"]]
     return {"quote": "", "criteria": {grade: criteria_from_outcomes(grade, plan) for grade in missing}}
 
 
 def mock_vague_criteria(course_text, plan_text):
     """The mock's stand-in for the AI's judgement: criteria under 8 words are vague."""
     plan = parse_plan(plan_text)
-    for heading in GRADE_SECTIONS:
-        grade, text = grade_of(heading), plan["sections"].get(heading, "")
+    for grade, heading in GRADE_HEADINGS.items():
+        text = plan["sections"].get(heading, "")
         if text and len(text.split()) < 8:
             return {
                 "vague": True,

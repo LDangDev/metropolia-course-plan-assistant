@@ -7,7 +7,17 @@ CHECKS lists every rule with the label and source shown on the input page and in
 
 import re
 
-from course_plan.parser import read_credits
+from course_plan.parser import (
+    AI_USE,
+    APPROVED_FAILED,
+    ASSESSMENT,
+    CONTENT,
+    EXAM_DATES,
+    GRADE_HEADINGS,
+    LEARNING_OUTCOMES,
+    WORKLOAD,
+    read_credits,
+)
 
 SOURCES = {
     "study_13": {
@@ -46,12 +56,12 @@ def stated_hours(text):
 
 def check_workload(course, plan):
     credits = course["credits"] or plan["credits"]
-    text = plan["sections"].get("Student workload", "")
+    text = plan["sections"].get(WORKLOAD, "")
     hours = stated_hours(text)
     issue = {
         "id": "workload",
         "origin": "rule",
-        "section": "Student workload",
+        "section": WORKLOAD,
         "mode": "replace",
         "quote": text,
         "source": SOURCES["study_13"],
@@ -80,12 +90,7 @@ def check_workload(course, plan):
 
 # Sections every plan must fill. Workload, AI use and the grade criteria have their own rules,
 # so they are left out here to avoid reporting the same gap twice.
-REQUIRED_SECTIONS = [
-    "Learning outcomes",
-    "Content",
-    "Assessment methods and criteria",
-    "Exam dates and retake possibilities",
-]
+REQUIRED_SECTIONS = [LEARNING_OUTCOMES, CONTENT, ASSESSMENT, EXAM_DATES]
 
 
 def check_required_sections(course, plan):
@@ -105,33 +110,20 @@ def check_required_sections(course, plan):
     }
 
 
-GRADE_SECTIONS = [
-    "Assessment criteria, satisfactory (1)",
-    "Assessment criteria, good (3)",
-    "Assessment criteria, excellent (5)",
-]
-APPROVED_FAILED = "Assessment criteria, approved/failed"
-
-
-def grade_of(heading):
-    """The grade in a grade-criteria heading: "Assessment criteria, good (3)" -> "3"."""
-    return heading[-2]
-
-
 def check_grade_criteria(course, plan):
     sections = plan["sections"]
     approved_failed = sections.get(APPROVED_FAILED, "")
     if approved_failed and not re.search(r"\bnot used\b", approved_failed, re.IGNORECASE):
         return None  # a pass/fail course needs no criteria for 1, 3 and 5
-    missing = [h for h in GRADE_SECTIONS if h not in sections]
+    missing = {grade: h for grade, h in GRADE_HEADINGS.items() if h not in sections}
     if not missing:
         return None
-    grades = ", ".join(grade_of(h) for h in missing)
+    grades = ", ".join(missing)
     return {
         "id": "grade-criteria",
         "severity": "must",
         "origin": "rule",
-        "section": missing[0],
+        "section": next(iter(missing.values())),
         "mode": "append",
         "title": f"Grade criteria missing for grade {grades}",
         "quote": "",
@@ -160,14 +152,14 @@ def weightings(text):
 
 
 def check_weightings(course, plan):
-    text = plan["sections"].get("Assessment methods and criteria")
+    text = plan["sections"].get(ASSESSMENT)
     if not text:
         return None  # no assessed parts listed; the required-sections rule reports the missing section
     issue = {
         "id": "weightings",
         "severity": "must",
         "origin": "rule",
-        "section": "Assessment methods and criteria",
+        "section": ASSESSMENT,
         "mode": "append",
         "quote": text,
         "source": SOURCES["assessment"],
@@ -224,7 +216,7 @@ def ai_levels(text):
 
 
 def check_ai_use(course, plan):
-    text = plan["sections"].get("Learning Activities and AI Use", "")
+    text = plan["sections"].get(AI_USE, "")
     levels = ai_levels(text)
     if len(levels) == 1:
         return None
@@ -232,7 +224,7 @@ def check_ai_use(course, plan):
         "id": "ai-use",
         "severity": "must",
         "origin": "rule",
-        "section": "Learning Activities and AI Use",
+        "section": AI_USE,
         "mode": "append",
         "title": "More than one AI-use level" if levels else "No AI-use level",
         "quote": text,
@@ -274,7 +266,7 @@ def check_criteria_discussed(course, plan):
         "id": "criteria-discussed",
         "severity": "suggestion",
         "origin": "rule",
-        "section": "Assessment methods and criteria",
+        "section": ASSESSMENT,
         "mode": "append",
         "title": "Say when the criteria are discussed",
         "quote": "",

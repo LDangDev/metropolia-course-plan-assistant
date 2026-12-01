@@ -70,13 +70,13 @@ def check_workload(course, plan):
     credits = credits_of(course, plan)
     text = plan["sections"].get(WORKLOAD, "")
     hours = stated_hours(text)
-    issue = partial(make_issue, id="workload", section=WORKLOAD, mode="replace", quote=text, source=SOURCES["study_13"])
+    new_issue = partial(make_issue, id="workload", section=WORKLOAD, mode="replace", quote=text, source=SOURCES["study_13"])
     course_size = ""  # stays empty when there are no credits anywhere
     if credits:
         expected = credits * HOURS_PER_CREDIT
         course_size = f"A {credits:g} cr course is {credits:g} × {HOURS_PER_CREDIT} = {expected:g} hours of student work. "
     if hours is None:
-        return issue(
+        return new_issue(
             severity="must",
             title="Workload has no hours",
             why=f"{course_size}The plan gives no hours, so students can't plan their time.",
@@ -85,7 +85,7 @@ def check_workload(course, plan):
         return None  # hours are stated, but there is nothing to compare them against
     if abs(hours - expected) > TOLERANCE * expected:
         low, high = round(expected * (1 - TOLERANCE)), round(expected * (1 + TOLERANCE))
-        return issue(
+        return new_issue(
             severity="should",
             title="Workload doesn't match the credits",
             why=f"{course_size}The plan states {hours} h, outside the accepted {low}–{high} h (± 15%).",
@@ -156,18 +156,18 @@ def check_weightings(course, plan):
     text = plan["sections"].get(ASSESSMENT)
     if not text:
         return None  # no assessed parts listed; the required-sections rule reports the missing section
-    issue = partial(
+    new_issue = partial(
         make_issue, id="weightings", severity="must", section=ASSESSMENT, quote=text, source=SOURCES["assessment"]
     )
     weights = weightings(text)
     if not weights:
-        return issue(
+        return new_issue(
             mode="append",
             title="Assessed parts have no weightings",
             why="The plan lists what is assessed but not how much each part counts, so students can't tell how their grade is calculated.",
         )
     if sum(weights) != 100:
-        return issue(
+        return new_issue(
             mode="replace",  # the draft replaces the wrong weightings instead of adding a second set
             title="Weightings don't add up to 100%",
             why=f"The weightings add up to {' + '.join(map(str, weights))} = {sum(weights)}%, not 100%.",
@@ -189,7 +189,7 @@ AI_LEVEL_HINTS = {
     "free": "No need to report",
     "required": "AI is part of the tasks",
 }
-MENTIONS_AI = re.compile(r"\bAI\b|[Aa]rtificial intelligence|ChatGPT|Copilot")
+MENTIONS_AI = re.compile(r"\bAI\b|[Aa]rtificial intelligence|(?i:chatgpt|copilot)")
 MUST_REPORT = re.compile(r"must (?:be )?report|required to report")
 
 

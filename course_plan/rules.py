@@ -6,6 +6,7 @@ CHECKS lists every rule with the label and source shown on the input page and in
 """
 
 import re
+from functools import partial
 
 from course_plan.parser import (
     AI_USE,
@@ -38,6 +39,12 @@ SOURCES = {
     },
 }
 
+def make_issue(*, id, severity, section, mode, title, why, source, quote="", origin="rule"):
+    """One issue dict (the spec's "Issue shape"). Drafts add "draft" and "check" later."""
+    return {"id": id, "severity": severity, "origin": origin, "section": section, "mode": mode,
+            "title": title, "quote": quote, "why": why, "source": source}
+
+
 HOURS_PER_CREDIT = 27
 TOLERANCE = 0.15  # working default from the spec: stated hours may be within ±15% of credits × 27
 
@@ -63,33 +70,26 @@ def check_workload(course, plan):
     credits = credits_of(course, plan)
     text = plan["sections"].get(WORKLOAD, "")
     hours = stated_hours(text)
-    issue = {
-        "id": "workload",
-        "origin": "rule",
-        "section": WORKLOAD,
-        "mode": "replace",
-        "quote": text,
-        "source": SOURCES["study_13"],
-    }
+    issue = partial(make_issue, id="workload", section=WORKLOAD, mode="replace", quote=text, source=SOURCES["study_13"])
     course_size = ""  # stays empty when there are no credits anywhere
     if credits:
         expected = credits * HOURS_PER_CREDIT
         course_size = f"A {credits:g} cr course is {credits:g} × {HOURS_PER_CREDIT} = {expected:g} hours of student work. "
     if hours is None:
-        return issue | {
-            "severity": "must",
-            "title": "Workload has no hours",
-            "why": f"{course_size}The plan gives no hours, so students can't plan their time.",
-        }
+        return issue(
+            severity="must",
+            title="Workload has no hours",
+            why=f"{course_size}The plan gives no hours, so students can't plan their time.",
+        )
     if not credits:
         return None  # hours are stated, but there is nothing to compare them against
     if abs(hours - expected) > TOLERANCE * expected:
         low, high = round(expected * (1 - TOLERANCE)), round(expected * (1 + TOLERANCE))
-        return issue | {
-            "severity": "should",
-            "title": "Workload doesn't match the credits",
-            "why": f"{course_size}The plan states {hours} h, outside the accepted {low}–{high} h (± 15%).",
-        }
+        return issue(
+            severity="should",
+            title="Workload doesn't match the credits",
+            why=f"{course_size}The plan states {hours} h, outside the accepted {low}–{high} h (± 15%).",
+        )
     return None
 
 
@@ -102,17 +102,15 @@ def check_required_sections(course, plan):
     missing = [h for h in REQUIRED_SECTIONS if h not in plan["sections"]]
     if not missing:
         return None
-    return {
-        "id": "sections",
-        "severity": "must",
-        "origin": "rule",
-        "section": missing[0],
-        "mode": "append",
-        "title": "Required section missing: " + ", ".join(missing),
-        "quote": "",
-        "why": "Students rely on every section of the plan. These are missing or just \"-\": " + ", ".join(missing) + ".",
-        "source": SOURCES["degree_27"],
-    }
+    return make_issue(
+        id="sections",
+        severity="must",
+        section=missing[0],
+        mode="append",
+        title="Required section missing: " + ", ".join(missing),
+        why="Students rely on every section of the plan. These are missing or just \"-\": " + ", ".join(missing) + ".",
+        source=SOURCES["degree_27"],
+    )
 
 
 def check_grade_criteria(course, plan):
@@ -124,17 +122,15 @@ def check_grade_criteria(course, plan):
     if not missing:
         return None
     grades = ", ".join(missing)
-    return {
-        "id": "grade-criteria",
-        "severity": "must",
-        "origin": "rule",
-        "section": next(iter(missing.values())),
-        "mode": "append",
-        "title": f"Grade criteria missing for grade {grades}",
-        "quote": "",
-        "why": f"Students need to know what each grade asks of them. The plan has no criteria for grade {grades}.",
-        "source": SOURCES["degree_27"],
-    }
+    return make_issue(
+        id="grade-criteria",
+        severity="must",
+        section=next(iter(missing.values())),
+        mode="append",
+        title=f"Grade criteria missing for grade {grades}",
+        why=f"Students need to know what each grade asks of them. The plan has no criteria for grade {grades}.",
+        source=SOURCES["degree_27"],
+    )
 
 
 PERCENT = re.compile(r"(\d+)\s*%")
@@ -160,27 +156,22 @@ def check_weightings(course, plan):
     text = plan["sections"].get(ASSESSMENT)
     if not text:
         return None  # no assessed parts listed; the required-sections rule reports the missing section
-    issue = {
-        "id": "weightings",
-        "severity": "must",
-        "origin": "rule",
-        "section": ASSESSMENT,
-        "mode": "append",
-        "quote": text,
-        "source": SOURCES["assessment"],
-    }
+    issue = partial(
+        make_issue, id="weightings", severity="must", section=ASSESSMENT, quote=text, source=SOURCES["assessment"]
+    )
     weights = weightings(text)
     if not weights:
-        return issue | {
-            "title": "Assessed parts have no weightings",
-            "why": "The plan lists what is assessed but not how much each part counts, so students can't tell how their grade is calculated.",
-        }
+        return issue(
+            mode="append",
+            title="Assessed parts have no weightings",
+            why="The plan lists what is assessed but not how much each part counts, so students can't tell how their grade is calculated.",
+        )
     if sum(weights) != 100:
-        return issue | {
-            "mode": "replace",  # the draft replaces the wrong weightings instead of adding a second set
-            "title": "Weightings don't add up to 100%",
-            "why": f"The weightings add up to {' + '.join(map(str, weights))} = {sum(weights)}%, not 100%.",
-        }
+        return issue(
+            mode="replace",  # the draft replaces the wrong weightings instead of adding a second set
+            title="Weightings don't add up to 100%",
+            why=f"The weightings add up to {' + '.join(map(str, weights))} = {sum(weights)}%, not 100%.",
+        )
     return None
 
 
@@ -225,37 +216,35 @@ def check_ai_use(course, plan):
     levels = ai_levels(text)
     if len(levels) == 1:
         return None
-    return {
-        "id": "ai-use",
-        "severity": "must",
-        "origin": "rule",
-        "section": AI_USE,
-        "mode": "append",
-        "title": "More than one AI-use level" if levels else "No AI-use level",
-        "quote": text,
-        "why": ("The plan names more than one AI-use level, so students can't tell which one applies. " if levels
-                else "The plan doesn't say whether students may use AI. Without a rule, a student can commit misconduct by accident. ")
+    return make_issue(
+        id="ai-use",
+        severity="must",
+        section=AI_USE,
+        mode="append",
+        title="More than one AI-use level" if levels else "No AI-use level",
+        quote=text,
+        why=("The plan names more than one AI-use level, so students can't tell which one applies. " if levels
+             else "The plan doesn't say whether students may use AI. Without a rule, a student can commit misconduct by accident. ")
         + "Name one level: " + " / ".join(level.lower() for level in AI_LEVELS.values()) + ".",
-        "source": SOURCES["ai"],
-    }
+        source=SOURCES["ai"],
+    )
 
 
 def check_credits(course, plan):
     if course["credits"] is None or plan["credits"] is None or course["credits"] == plan["credits"]:
         return None
     header_line = next((line for line in plan["header"].splitlines() if read_credits(line)), "")
-    return {
-        "id": "credits",
-        "severity": "must",
-        "origin": "rule",
-        "section": "Credits",
-        "mode": "replace",
-        "title": "Credits don't match the course",
-        "quote": header_line,
-        "why": f"The course description gives {course['credits']:g} cr but the implementation gives {plan['credits']:g} cr. "
+    return make_issue(
+        id="credits",
+        severity="must",
+        section="Credits",
+        mode="replace",
+        title="Credits don't match the course",
+        quote=header_line,
+        why=f"The course description gives {course['credits']:g} cr but the implementation gives {plan['credits']:g} cr. "
         "Only you know which is right, so there is no draft for this one.",
-        "source": SOURCES["study_13"],
-    }
+        source=SOURCES["study_13"],
+    )
 
 
 DISCUSSED = re.compile(r"discuss|go(?:es)? through|introduc", re.IGNORECASE)
@@ -267,18 +256,16 @@ def check_criteria_discussed(course, plan):
         for sentence in sentences(text):
             if "criteri" in sentence.lower() and DISCUSSED.search(sentence):
                 return None
-    return {
-        "id": "criteria-discussed",
-        "severity": "suggestion",
-        "origin": "rule",
-        "section": ASSESSMENT,
-        "mode": "append",
-        "title": "Say when the criteria are discussed",
-        "quote": "",
-        "why": "The assessment criteria should be discussed with students at the start of the course. "
+    return make_issue(
+        id="criteria-discussed",
+        severity="suggestion",
+        section=ASSESSMENT,
+        mode="append",
+        title="Say when the criteria are discussed",
+        why="The assessment criteria should be discussed with students at the start of the course. "
         "One sentence saying when tells students they can ask about them.",
-        "source": SOURCES["degree_27"],
-    }
+        source=SOURCES["degree_27"],
+    )
 
 
 CHECKS = [

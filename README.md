@@ -77,7 +77,7 @@ It prints a cost estimate before any call and stops at a cost cap. Each run is s
 .venv/bin/python -m evaluation.evaluate gpt-5.4-nano gpt-5.4-mini --cap 1.00
 ```
 
-Real run on 1.12.2026, on the final code: 12 plans and 26 AI requests per model (14 drafts and 12 vague-criteria judgements, 10 of which are on plans with concrete criteria, where `{"vague": false}` is the right answer), $0.032 for the whole run. Results: [`evaluation/results/2026-12-01-205910-gpt-5.4-nano-gpt-5.4-mini.json`](evaluation/results/2026-12-01-205910-gpt-5.4-nano-gpt-5.4-mini.json).
+Real run on 1.12.2026 at 20:59 (later commits changed the AI-mention rule and refactored the code): 12 plans and 26 AI requests per model (14 drafts and 12 vague-criteria judgements, 10 of which are on plans labelled concrete, where `{"vague": false}` is expected), $0.032 for the whole run. Results: [`evaluation/results/2026-12-01-205910-gpt-5.4-nano-gpt-5.4-mini.json`](evaluation/results/2026-12-01-205910-gpt-5.4-nano-gpt-5.4-mini.json).
 
 | Model | First-try pass rate | Retries | Flags | False alarms (2 clean plans) | Missed gaps | Tokens in / out | Cost (USD) | Seconds per check |
 |---|---|---|---|---|---|---|---|---|
@@ -102,11 +102,11 @@ An earlier run the same day, before two validation fixes and a fuller AI-use pro
 - **English plans only.** The parser recognises only Metropolia's English headings, each on its own line. A Finnish plan, or one with reworded headings, is reported as missing sections. See "What I'd do next".
 - **A pass is not a compliance certificate.** There are seven rule checks, not the whole regulations. They match patterns (hours, percentages, AI-level keywords), so unusual phrasing can be missed or misread.
 - **The AI check tests the rules, not the teaching.** It checks that drafted hours are within ±15%, that weightings sum to 100%, that one AI level is named and that quoted text exists. It can't tell whether a draft suits the course, so read every draft before accepting it.
-- **Small samples.** The evaluation is 12 invented plans, run once on the final code. The evidence is 20 hand-picked English plans, not a random sample. Treat the numbers as signals, not measurements.
+- **Small samples.** The evaluation is 12 invented plans, run twice on 1.12.2026, the second time after fixes. The evidence is 20 hand-picked English plans, not a random sample. Treat the numbers as signals, not measurements.
 - **The model choice isn't proven.** The evaluation doesn't show that mini drafts better than nano.
   - 26 requests from 12 variations of 2 invented courses can't separate 88% from 69%, and nano alone went from 85% to 69% between two runs (with code changes in between).
   - Code rules find 14 of the 16 planted gaps, so for missed gaps, only the 2 vague-criteria gaps test the model. The script also counts a failed vague-criteria check as a found gap.
-  - False alarms are counted on 2 plans, although 10 have concrete criteria. In the final run the AI raised a vague-criteria issue (a judgement or a failed check) on 3 of those 10 plans with nano and 1 with mini. One of them, the same plan for both, has "-" as a grade's criteria, so "vague" is arguable there.
+  - False alarms are counted on 2 plans, although 10 are labelled concrete. In the final run the AI raised a vague-criteria issue (a judgement or a failed check) on 3 of those 10 plans with nano and 1 with mini. One of them, the same plan for both, has "-" as a grade's criteria, so "vague" is arguable there.
   - It compared only two models, at their default reasoning levels. `gpt-5.4-nano` shuts down on 1 April 2027 ([OpenAI](https://developers.openai.com/api/docs/deprecations)), and its suggested replacement, `gpt-6-luna`, wasn't tested.
   - mini stays the default because nano is being retired. A wrong choice costs little, because `OPENAI_MODEL` changes it. A reliable choice needs more plans, more courses and several runs per model.
 

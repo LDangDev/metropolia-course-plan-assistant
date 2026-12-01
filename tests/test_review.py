@@ -310,6 +310,16 @@ def test_report_phrasings_and_a_capitalised_artificial_intelligence_name_one_lev
         assert issues_with_id(with_ai_use(statement), "ai-use") == [], statement
 
 
+def test_a_level_stated_without_the_word_ai_but_naming_a_tool_counts():
+    for statement in (
+        "ChatGPT is not allowed.",
+        "Using ChatGPT is allowed, but you must report it.",
+        "Copilot is allowed.",
+        "chatgpt is allowed.",
+    ):
+        assert issues_with_id(with_ai_use(statement), "ai-use") == [], statement
+
+
 def test_weightings_in_a_sentence_that_mentions_passing_still_count():
     plan = with_assessment("Exam 40%, project 60% (both must be passed).")
 

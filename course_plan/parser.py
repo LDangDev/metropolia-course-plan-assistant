@@ -7,17 +7,28 @@ absent, empty or just "-" is left out of the result, so callers treat it as miss
 
 import re
 
+LEARNING_OUTCOMES = "Learning outcomes"
+CONTENT = "Content"
+AI_USE = "Learning Activities and AI Use"
+WORKLOAD = "Student workload"
+ASSESSMENT = "Assessment methods and criteria"
+GRADE_HEADINGS = {  # grade -> its criteria heading
+    "1": "Assessment criteria, satisfactory (1)",
+    "3": "Assessment criteria, good (3)",
+    "5": "Assessment criteria, excellent (5)",
+}
+APPROVED_FAILED = "Assessment criteria, approved/failed"
+EXAM_DATES = "Exam dates and retake possibilities"
+
 PLAN_HEADINGS = [
-    "Learning outcomes",
-    "Content",
-    "Learning Activities and AI Use",
-    "Student workload",
-    "Assessment methods and criteria",
-    "Assessment criteria, satisfactory (1)",
-    "Assessment criteria, good (3)",
-    "Assessment criteria, excellent (5)",
-    "Assessment criteria, approved/failed",
-    "Exam dates and retake possibilities",
+    LEARNING_OUTCOMES,
+    CONTENT,
+    AI_USE,
+    WORKLOAD,
+    ASSESSMENT,
+    *GRADE_HEADINGS.values(),
+    APPROVED_FAILED,
+    EXAM_DATES,
 ]
 
 COURSE_HEADINGS = ["Credits", "Objective", "Content"]
@@ -25,12 +36,17 @@ COURSE_HEADINGS = ["Credits", "Objective", "Content"]
 CREDITS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:cr|credits?|op)\b", re.IGNORECASE)
 
 
+def heading_of(line, headings):
+    """The heading in `headings` that `line` equals, ignoring case and surrounding whitespace, or None."""
+    key = line.strip().lower()
+    return next((h for h in headings if h.lower() == key), None)
+
+
 def split_sections(text, headings):
     """Return (header, sections): the text before the first heading, and {heading: text}."""
-    by_key = {h.lower(): h for h in headings}
     header, sections, current = [], {}, None
     for line in text.splitlines():
-        heading = by_key.get(line.strip().lower())
+        heading = heading_of(line, headings)
         if heading:
             current = heading
             sections[current] = []

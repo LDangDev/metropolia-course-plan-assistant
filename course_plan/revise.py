@@ -13,7 +13,7 @@ the review screen) or ai=False (the teacher's own text). "text" is the parts joi
 revised plan for Copy revised plan.
 """
 
-from course_plan.parser import PLAN_HEADINGS
+from course_plan.parser import PLAN_HEADINGS, heading_of
 
 DECIDED = ("accept", "edit")  # the actions that put text into the plan
 
@@ -21,10 +21,9 @@ DECIDED = ("accept", "edit")  # the actions that put text into the plan
 def split_blocks(plan_text):
     """The plan as blocks: {"heading": canonical heading or None, "head": the heading line as written,
     "parts": [the section's text as one non-AI part]}. The text before the first heading is a block too."""
-    by_key = {h.lower(): h for h in PLAN_HEADINGS}
     blocks = [{"heading": None, "head": "", "parts": [{"text": "", "ai": False}]}]
     for line in plan_text.splitlines(keepends=True):
-        heading = by_key.get(line.strip().lower())
+        heading = heading_of(line, PLAN_HEADINGS)
         if heading:
             blocks.append({"heading": heading, "head": line, "parts": [{"text": "", "ai": False}]})
         else:

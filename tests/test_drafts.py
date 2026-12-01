@@ -2,6 +2,8 @@
 
 import json
 
+from course_plan.drafter import MockDrafter
+from course_plan.example import EXAMPLE_COURSE, EXAMPLE_PLAN
 from course_plan.review import review
 
 COURSE = """Credits
@@ -48,6 +50,8 @@ GOOD_WEIGHTINGS = json.dumps({
     "draft": "Weekly assignments 30%, final project 50%, exam 20%. To pass, you need at least 50% of the total points.",
 })
 
+CONCRETE = json.dumps({"vague": False})
+
 
 class FakeDrafter:
     """Returns scripted answers per draft kind, in order, and records every request."""
@@ -60,6 +64,8 @@ class FakeDrafter:
 
     def draft(self, kind, course_text, plan_text):
         self.requests.append(kind)
+        if kind == "vague-criteria" and kind not in self.answers:
+            return CONCRETE  # most tests aren't about the judgement check
         return self.answers[kind].pop(0)
 
 
@@ -168,6 +174,154 @@ def test_no_draft_is_requested_for_exam_dates_or_credits():
 
     result = review(COURSE, plan, drafter)
 
-    assert sorted(set(drafter.requests)) == ["weightings", "workload"]
+    assert sorted(set(drafter.requests)) == ["vague-criteria", "weightings", "workload"]
     for flag in (issue(result, "credits"), issue(result, "sections")):
         assert "draft" not in flag
+
+
+# Grade criteria (ticket #9): drafts for missing levels and the vague-criteria judgement check.
+
+GRADE_1 = "Assessment criteria, satisfactory (1)"
+NO_GRADE_1 = PLAN.replace("The student builds a basic chart with help.", "-")
+GOOD_GRADE_1 = json.dumps({
+    "quote": "",
+    "criteria": {"1": "With guidance, the student can build a simple bar chart that is mostly correct."},
+})
+
+
+def test_a_missing_grade_1_is_drafted_and_rechecked():
+    drafter = FakeDrafter(workload=[GOOD_WORKLOAD], weightings=[GOOD_WEIGHTINGS], **{"grade-criteria": [GOOD_GRADE_1]})
+
+    criteria = issue(review(COURSE, NO_GRADE_1, drafter), "grade-criteria")
+
+    assert criteria["section"] == GRADE_1
+    assert criteria["mode"] == "append"
+    assert criteria["draft"] == "With guidance, the student can build a simple bar chart that is mostly correct."
+    assert criteria["check"] == "Draft re-checked: criteria for grades 1, 3 and 5 are present ✓"
+
+
+def test_criteria_drafts_that_leave_a_missing_grade_empty_are_rejected():
+    plan = NO_GRADE_1.replace("The student builds clear charts on their own.", "-")
+    drafter = FakeDrafter(workload=[GOOD_WORKLOAD], weightings=[GOOD_WEIGHTINGS], **{"grade-criteria": [GOOD_GRADE_1, GOOD_GRADE_1]})
+
+    criteria = issue(review(COURSE, plan, drafter), "grade-criteria")
+
+    assert criteria["draft"] is None
+    assert criteria["check"].startswith(FAILED)
+
+
+VAGUE_PLAN = PLAN.replace("The student builds a basic chart with help.", "The student has done the work.")
+VAGUE_GRADE_1 = json.dumps({
+    "vague": True,
+    "quote": "The student has done the work.",
+    "reasoning": "Grades 3 and 5 name concrete chart skills; grade 1 names none, so a student can't tell what a 1 needs.",
+    "draft": "With guidance, the student can build a simple bar chart that is mostly correct.",
+})
+
+
+def test_vague_grade_1_criteria_are_flagged_by_the_ai_with_a_rewrite():
+    drafter = FakeDrafter(workload=[GOOD_WORKLOAD], weightings=[GOOD_WEIGHTINGS], **{"vague-criteria": [VAGUE_GRADE_1]})
+
+    vague = issue(review(COURSE, VAGUE_PLAN, drafter), "vague-criteria")
+
+    assert vague["origin"] == "ai"
+    assert vague["severity"] == "should"
+    assert vague["mode"] == "replace"
+    assert vague["section"] == GRADE_1
+    assert vague["quote"] == "The student has done the work."
+    assert vague["reasoning"].startswith("Grades 3 and 5 name concrete chart skills")
+    assert vague["source"] is None
+    assert vague["draft"] == "With guidance, the student can build a simple bar chart that is mostly correct."
+    assert vague["check"].startswith("Draft re-checked")
+
+
+def test_concrete_criteria_are_not_flagged():
+    drafter = FakeDrafter(workload=[GOOD_WORKLOAD], weightings=[GOOD_WEIGHTINGS], **{"vague-criteria": [CONCRETE]})
+
+    result = review(COURSE, PLAN, drafter)
+
+    assert "vague-criteria" in drafter.requests
+    assert "vague-criteria" not in [i["id"] for i in result["issues"]]
+
+
+def test_the_mock_drafter_flags_the_examples_grade_1_but_not_its_grade_3_and_5():
+    vague = issue(review(EXAMPLE_COURSE, EXAMPLE_PLAN, MockDrafter()), "vague-criteria")
+
+    assert vague["quote"] == "The student has done the work."
+    assert vague["section"] == GRADE_1
+    assert "AI check failed" not in vague["check"]
+
+
+def test_an_invented_vague_quote_is_rejected_after_one_retry():
+    invented = json.dumps(json.loads(VAGUE_GRADE_1) | {"quote": "The student did some work."})
+    drafter = FakeDrafter(workload=[GOOD_WORKLOAD], weightings=[GOOD_WEIGHTINGS], **{"vague-criteria": [invented, invented]})
+
+    vague = issue(review(COURSE, VAGUE_PLAN, drafter), "vague-criteria")
+
+    assert drafter.requests.count("vague-criteria") == 2
+    assert vague["origin"] == "ai"
+    assert vague["draft"] is None
+    assert vague["check"].startswith(FAILED)
+
+
+# The AI-use statement: one call gives the recommended level, a reason and a statement per level.
+NO_AI_PLAN = PLAN.replace(" AI use is allowed, must be reported in each assignment.", "")
+FOUR_STATEMENTS = {
+    "not_allowed": "Using AI tools is not allowed in this course.",
+    "report": "AI tools are allowed, but their use must be reported in each assignment.",
+    "free": "AI tools are allowed in all assignments; you don't need to report their use.",
+    "required": "Using AI tools is required in the final project.",
+}
+GOOD_AI_USE = json.dumps({
+    "quote": "",
+    "level": "report",
+    "level_reason": "The weekly assignments are individual work, so AI help should be visible to the teacher.",
+    "drafts": FOUR_STATEMENTS,
+})
+
+
+def ai_use_drafter(*answers):
+    return FakeDrafter(workload=[GOOD_WORKLOAD], weightings=[GOOD_WEIGHTINGS], **{"ai-use": list(answers)})
+
+
+def test_a_good_four_level_ai_use_answer_is_kept_with_the_recommended_statement_as_the_draft():
+    ai_use = issue(review(COURSE, NO_AI_PLAN, ai_use_drafter(GOOD_AI_USE)), "ai-use")
+
+    assert ai_use["level"] == "report"
+    assert ai_use["level_reason"].startswith("The weekly assignments are individual work")
+    assert ai_use["drafts"] == FOUR_STATEMENTS
+    assert ai_use["draft"] == "AI tools are allowed, but their use must be reported in each assignment."
+    assert ai_use["mode"] == "append"
+    assert ai_use["section"] == "Learning Activities and AI Use"
+    assert ai_use["check"] == "Draft re-checked: each of the four statements names exactly its own level ✓"
+
+
+def with_statement(level, statement):
+    answer = json.loads(GOOD_AI_USE)
+    answer["drafts"][level] = statement
+    return json.dumps(answer)
+
+
+def test_an_ai_use_statement_naming_two_levels_is_retried_then_ai_check_failed():
+    two_levels = with_statement("free", "AI use is allowed. AI use is not allowed in the exam.")
+    drafter = ai_use_drafter(two_levels, two_levels)
+
+    ai_use = issue(review(COURSE, NO_AI_PLAN, drafter), "ai-use")
+
+    assert drafter.requests.count("ai-use") == 2
+    assert ai_use["draft"] is None
+    assert ai_use["check"].startswith(FAILED)
+
+
+def test_an_ai_use_statement_naming_no_level_or_the_wrong_level_is_rejected():
+    no_level = with_statement("report", "Think carefully about AI tools.")
+    wrong_level = with_statement("required", "AI tools are allowed.")
+    drafter = ai_use_drafter(no_level, wrong_level)
+
+    assert issue(review(COURSE, NO_AI_PLAN, drafter), "ai-use")["draft"] is None
+
+
+def test_the_ai_use_issue_is_first_even_with_drafts():
+    result = review(COURSE, NO_AI_PLAN.replace("Exam in week 7. One retake in week 9.", "-"), ai_use_drafter(GOOD_AI_USE))
+
+    assert [i["id"] for i in result["issues"]][0] == "ai-use"

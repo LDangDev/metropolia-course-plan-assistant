@@ -125,3 +125,19 @@ mark.ai { background: var(--teal); color: inherit; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .btn:hover, .btn:active { transform: none; }
 }
+
+/* results: "Most important" mark and the AI-use level picker */
+.most { display: inline-block; margin-left: 8px; font-size: 14px; font-weight: 500; padding: 0 8px; background: var(--peach); border: 1px solid var(--orange); border-radius: var(--radius); }
+.levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; border: 0; margin: 0 0 8px; padding: 0; min-width: 0; }
+.levels legend { padding: 0; margin-bottom: 8px; }
+.level { position: relative; display: grid; align-content: start; gap: 2px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; transition: border-color 120ms, background-color 120ms; }
+.level:hover { background: var(--line-2); }
+.level input { position: absolute; opacity: 0; }
+.level-label { font-weight: 500; }
+.level-label .hint { display: inline; font-weight: 400; background: var(--teal); padding: 0 6px; border-radius: var(--radius); }
+.level:has(input:checked) { background: var(--area); border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+.level:has(input:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
+.level-why { margin: 0 0 24px; }
+.level-why b { font-weight: 500; }
+@media (max-width: 960px) { .levels { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .levels { grid-template-columns: 1fr; } }

@@ -201,7 +201,7 @@ AI_LEVEL_HINTS = {
     "free": "No need to report",
     "required": "AI is part of the tasks",
 }
-MENTIONS_AI = re.compile(r"\bAI\b|[Aa]rtificial intelligence")
+MENTIONS_AI = re.compile(r"\bAI\b|[Aa]rtificial intelligence|ChatGPT|Copilot")
 MUST_REPORT = re.compile(r"must (?:be )?report|required to report")
 
 

@@ -191,7 +191,7 @@ def messages(kind, course_text, plan_text):
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-5.4-mini"  # chosen by the 1.12.2026 evaluation run (see README); nano is cheaper but deprecated
+DEFAULT_MODEL = "gpt-5.4-mini"  # nano is cheaper but being retired; the evaluation doesn't prove mini is better (see README)
 
 
 class OpenAIDrafter:

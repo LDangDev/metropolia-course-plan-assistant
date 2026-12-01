@@ -18,7 +18,7 @@ import json
 import logging
 from typing import NamedTuple
 
-from course_plan.parser import GRADE_HEADINGS, parse_plan
+from course_plan.parser import GRADE_HEADINGS, missing_grades, parse_plan
 from course_plan.revise import apply
 from course_plan.rules import (
     AI_LEVELS,
@@ -57,9 +57,14 @@ def with_draft(plan_text, issue, draft):
     return parse_plan(apply(plan_text, [issue], {issue["id"]: {"action": "accept", "text": draft}})["text"])
 
 
+def fails_recheck(rule, sub, issue, draft):
+    """The issue `rule` finds in the plan once `draft` is put in (None when the draft fixes it)."""
+    return rule(sub.course, with_draft(sub.plan_text, issue, draft))
+
+
 def validate_workload(answer, sub, issue):
     draft = answer.get("draft")
-    if not isinstance(draft, str) or check_workload(sub.course, with_draft(sub.plan_text, issue, draft)):
+    if not isinstance(draft, str) or fails_recheck(check_workload, sub, issue, draft):
         return None
     credits = credits_of(sub.course, sub.plan)
     within = f", within {credits * HOURS_PER_CREDIT:g} h ± 15%" if credits else ""
@@ -70,7 +75,7 @@ def validate_weightings(answer, sub, issue):
     draft = answer.get("draft")
     if issue["mode"] == "replace" and not answer.get("quote"):
         return None  # wrong percentages: without the quoted passage the draft would replace the whole section
-    if not isinstance(draft, str) or check_weightings(sub.course, with_draft(sub.plan_text, issue, draft)):
+    if not isinstance(draft, str) or fails_recheck(check_weightings, sub, issue, draft):
         return None
     if not any(THRESHOLD_WORDS.search(s) for s in sentences(draft)):
         return None  # the assessment guidance also asks for a passing threshold
@@ -83,14 +88,14 @@ def validate_grade_criteria(answer, sub, issue):
     criteria = answer.get("criteria")
     if not isinstance(criteria, dict):
         return None
-    missing = {grade: h for grade, h in GRADE_HEADINGS.items() if h not in sub.plan["sections"]}
+    missing = missing_grades(sub.plan["sections"])
     texts = [criteria.get(grade) for grade in missing]
     if not all(isinstance(t, str) and t.strip() not in ("", "-") for t in texts):
         return None
     # The draft goes into the first missing section. Any further grades follow with their own
     # headings, so the revised plan reads (and parses) as one section per grade.
     draft = "\n\n".join([texts[0]] + [f"{h}\n{t}" for h, t in zip(list(missing.values())[1:], texts[1:])])
-    if check_grade_criteria(sub.course, with_draft(sub.plan_text, issue, draft)):
+    if fails_recheck(check_grade_criteria, sub, issue, draft):
         return None
     return {"draft": draft, "check": "Draft re-checked: criteria for grades 1, 3 and 5 are present ✓"}
 
@@ -106,7 +111,7 @@ def validate_ai_use(answer, sub, issue):
     for key, statement in drafts.items():
         if not isinstance(statement, str) or ai_levels(statement) != {key}:
             return None
-    if check_ai_use(sub.course, with_draft(sub.plan_text, issue, drafts[level])):
+    if fails_recheck(check_ai_use, sub, issue, drafts[level]):
         return None
     return {
         "draft": drafts[level],
@@ -175,7 +180,7 @@ def check_vague_answer(raw, sub):
         return rejected("vague-criteria", "quote is not from the grade criteria")
     grade, section = found
     issue = VAGUE_ISSUE | {"section": section, "quote": quote, "reasoning": reasoning}
-    if check_grade_criteria(sub.course, with_draft(sub.plan_text, issue, draft)):
+    if fails_recheck(check_grade_criteria, sub, issue, draft):
         return rejected("vague-criteria", "the draft failed the rule re-check")
     return issue | {
         "draft": draft,

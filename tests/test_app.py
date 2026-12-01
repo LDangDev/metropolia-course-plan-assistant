@@ -15,6 +15,11 @@ def client():
     return create_app().test_client()
 
 
+def post_form(client, url, fields):
+    """Post a form the way a browser does: text with "\r\n" line endings. Every test that posts text goes through here."""
+    return client.post(url, data={name: value.replace("\n", "\r\n") for name, value in fields.items()})
+
+
 def test_input_page_lists_the_checks_with_their_sources(client):
     page = client.get("/").get_data(as_text=True)
 
@@ -33,7 +38,7 @@ def test_input_page_carries_the_load_example_data(client):
 
 
 def test_posting_the_example_renders_the_workload_issue(client):
-    response = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN})
+    response = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN})
     page = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -44,7 +49,7 @@ def test_posting_the_example_renders_the_workload_issue(client):
 
 
 def test_posting_the_example_renders_the_ai_use_issue_first_and_the_passed_checks(client):
-    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
 
     assert page.index('id="issue-ai-use"') == page.index('id="issue-')
     assert "No AI-use level" in page
@@ -55,7 +60,7 @@ def test_posting_the_example_renders_the_ai_use_issue_first_and_the_passed_check
 
 
 def test_in_mock_mode_the_example_renders_drafts_and_the_mock_label(client):
-    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
 
     assert "Mock AI: sample drafts" in page
     assert "AI draft" in page
@@ -66,7 +71,7 @@ def test_in_mock_mode_the_example_renders_drafts_and_the_mock_label(client):
 
 
 def test_the_examples_vague_grade_1_is_an_ai_issue_with_reasoning_instead_of_a_source(client):
-    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
     start = page.index('id="issue-vague-criteria"')
     vague = page[start:page.index("</section>", start)]
 
@@ -80,7 +85,7 @@ def test_the_examples_vague_grade_1_is_an_ai_issue_with_reasoning_instead_of_a_s
 
 
 def test_the_example_renders_the_ai_use_picker_with_four_levels_and_the_recommended_one_selected(client):
-    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
     ai_use = page[page.index('id="issue-ai-use"'):page.index('id="issue-', page.index('id="issue-ai-use"') + 1)]
 
     assert "Most important" in ai_use
@@ -105,7 +110,7 @@ def test_ai_check_failed_is_shown_with_no_draft():
             return "not json"
 
     client = create_app(BrokenDrafter()).test_client()
-    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
 
     assert "AI check failed" in page
     assert "Draft re-checked" not in page
@@ -129,7 +134,7 @@ def test_posting_decisions_for_the_example_renders_the_review_with_counts_and_th
         "criteria-discussed": {"action": "seen"},
     }
 
-    response = client.post("/review", data={
+    response = post_form(client, "/review", {
         "plan": EXAMPLE_PLAN, "issues": json.dumps(issues), "decisions": json.dumps(decisions),
     })
     page = response.get_data(as_text=True)
@@ -147,7 +152,7 @@ def test_posting_decisions_for_the_example_renders_the_review_with_counts_and_th
 
 
 def test_the_results_page_carries_what_the_review_needs(client):
-    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
 
     assert 'action="/review"' in page
     assert "Accept draft" in page and "Edit draft" in page and "Reject draft" in page
@@ -157,7 +162,7 @@ def test_the_results_page_carries_what_the_review_needs(client):
 
 @pytest.mark.parametrize("course, plan",[("", EXAMPLE_PLAN), (EXAMPLE_COURSE, "  "), ("", "")])
 def test_an_empty_box_shows_a_clear_message(client, course, plan):
-    response = client.post("/check", data={"course": course, "plan": plan})
+    response = post_form(client, "/check", {"course": course, "plan": plan})
     page = response.get_data(as_text=True)
 
     assert response.status_code == 400
@@ -180,9 +185,7 @@ def test_a_plan_posted_with_crlf_line_endings_gets_its_drafts(client):
     # Browsers post textarea text with \r\n; a quote spanning two lines must still be found.
     plan = EXAMPLE_PLAN.replace("Two weeks of lectures and assignments.", "Two weeks of lectures\nand assignments.")
 
-    page = client.post("/check", data={
-        "course": EXAMPLE_COURSE.replace("\n", "\r\n"), "plan": plan.replace("\n", "\r\n"),
-    }).get_data(as_text=True)
+    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": plan}).get_data(as_text=True)
 
     assert "AI check failed" not in page
     assert "Total workload 135 h" in page
@@ -196,7 +199,7 @@ def test_a_plan_posted_with_crlf_line_endings_gets_its_drafts(client):
     ("[]", '{"workload": "accept"}'),
 ])
 def test_malformed_review_data_is_a_clear_400(client, issues, decisions):
-    response = client.post("/review", data={"plan": EXAMPLE_PLAN, "issues": issues, "decisions": decisions})
+    response = post_form(client, "/review", {"plan": EXAMPLE_PLAN, "issues": issues, "decisions": decisions})
 
     assert response.status_code == 400
     assert "couldn't be read" in response.get_data(as_text=True)

@@ -12,6 +12,7 @@
 <body>
 <header class="appbar">
   <a class="brand" href="{{ url_for('index') }}">Course Plan Assistant</a>
+  {% if mock %}<span class="mock-label">Mock AI: sample drafts</span>{% endif %}
   {% block appbar_right %}{% endblock %}
 </header>
 {% block body %}{% endblock %}

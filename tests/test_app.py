@@ -50,6 +50,36 @@ def test_posting_the_example_renders_the_ai_use_issue_first_and_the_passed_check
     assert "https://opiskelijan.metropolia.fi/en/guidelines-and-practises/rules-and-regulations/degree-regulations" in page
 
 
+def test_in_mock_mode_the_example_renders_drafts_and_the_mock_label(client):
+    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+
+    assert "Mock AI: sample drafts" in page
+    assert "AI draft" in page
+    assert "Total workload 135 h" in page
+    assert "Draft re-checked: 135 h, within 135 h ± 15% ✓" in page
+    assert "Draft re-checked: 30 + 50 + 20 = 100% ✓" in page
+    assert "AI check failed" not in page
+
+
+def test_the_mock_label_is_on_the_input_page_too(client):
+    assert "Mock AI: sample drafts" in client.get("/").get_data(as_text=True)
+
+
+def test_ai_check_failed_is_shown_with_no_draft():
+    class BrokenDrafter:
+        is_mock = False
+
+        def draft(self, kind, course_text, plan_text):
+            return "not json"
+
+    client = create_app(BrokenDrafter()).test_client()
+    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+
+    assert "AI check failed" in page
+    assert "Draft re-checked" not in page
+    assert "Mock AI" not in page
+
+
 def test_input_page_lists_every_check(client):
     page = client.get("/").get_data(as_text=True)
 

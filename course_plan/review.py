@@ -1,10 +1,11 @@
-"""The review orchestrator, test seam 1: review(course_text, plan_text) -> {"issues": [...], "passed": [...]}.
+"""The review orchestrator, test seam 1: review(course_text, plan_text, drafter) -> {"issues": [...], "passed": [...]}.
 
-Steps today: parse, run the rules, order the issues. Later steps (drafts, the judgement check,
-validation) slot in between the rules and the ordering.
+Steps today: parse, run the rules, ask the drafter for a validated draft for each issue that has
+a draft kind (course_plan/drafts.py), order the issues. The judgement check slots in before the ordering.
 """
 
 from course_plan.parser import parse_course, parse_plan
+from course_plan.drafts import VALIDATORS, add_draft
 from course_plan.rules import CHECKS
 
 SEVERITY_ORDER = {"must": 0, "should": 1, "suggestion": 2}
@@ -15,13 +16,16 @@ def order(issues):
     return sorted(issues, key=lambda issue: (issue["id"] != "ai-use", SEVERITY_ORDER[issue["severity"]]))
 
 
-def review(course_text, plan_text):
+def review(course_text, plan_text, drafter=None):
+    """Without a drafter, only the rules run (no drafts are requested)."""
     course, plan = parse_course(course_text), parse_plan(plan_text)
     issues, passed = [], []
     for check in CHECKS:
         issue = check["rule"](course, plan)
-        if issue:
-            issues.append(issue)
-        else:
+        if not issue:
             passed.append({"label": check["label"], "source": check["source"]})
+        elif drafter and issue["id"] in VALIDATORS:
+            issues.append(add_draft(issue, drafter, course_text, plan_text, course, plan))
+        else:
+            issues.append(issue)  # a flag only: no draft kind for it (exam dates, credits, ...)
     return {"issues": order(issues), "passed": passed}

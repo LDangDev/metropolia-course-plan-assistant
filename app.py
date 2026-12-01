@@ -5,6 +5,7 @@ Run:  python app.py   then open http://127.0.0.1:5001  (5000 is often taken by m
 
 from flask import Flask, render_template, request
 
+from course_plan.drafter import choose_drafter
 from course_plan.example import EXAMPLE_COURSE, EXAMPLE_PLAN
 from course_plan.review import review
 from course_plan.rules import CHECKS
@@ -12,8 +13,14 @@ from course_plan.rules import CHECKS
 SEVERITY_LABELS = {"must": "Must fix", "should": "Should fix", "suggestion": "Suggestion"}
 
 
-def create_app():
+def create_app(drafter=None):
+    """`drafter` defaults to choose_drafter(); tests pass their own."""
     app = Flask(__name__)
+    drafter = drafter or choose_drafter()
+
+    @app.context_processor
+    def mock_label():
+        return {"mock": drafter.is_mock}
 
     def input_page(course="", plan="", error=None):
         return render_template(
@@ -36,7 +43,7 @@ def create_app():
         if not course.strip() or not plan.strip():
             error = "Paste both the course description and the implementation plan, then check again."
             return input_page(course, plan, error), 400
-        result = review(course, plan)
+        result = review(course, plan, drafter)
         return render_template("results.html", result=result, severity_labels=SEVERITY_LABELS)
 
     return app

@@ -88,8 +88,16 @@ textarea:hover, textarea:focus { border-color: var(--orange); outline: none; }
 .origin-ai { background: var(--teal); border: 1px solid var(--teal); }
 .current { white-space: pre-line; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; margin: 8px 0 0; }
 
+/* results: Current text next to AI draft */
+.panes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.draft { white-space: pre-line; background: var(--teal); border: 1px solid var(--teal); border-radius: var(--radius); padding: 12px 16px; margin: 8px 0 0; }
+.check { font-size: 14px; color: var(--green); margin: 8px 0 0; }
+.panes .error { margin: 8px 0 0; }
+.mock-label { margin-left: auto; font-size: 14px; font-weight: 500; padding: 0 8px; border: 1px solid var(--orange); border-radius: var(--radius); }
+
 @media (max-width: 960px) {
   .shell-input, .shell-results { grid-template-columns: 1fr; grid-template-areas: "content" "side"; }
+  .panes { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .card { padding: 20px 16px; }

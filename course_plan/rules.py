@@ -168,6 +168,7 @@ def check_weightings(course, plan):
         }
     if sum(weights) != 100:
         return issue | {
+            "mode": "replace",  # the draft replaces the wrong weightings instead of adding a second set
             "title": "Weightings don't add up to 100%",
             "why": f"The weightings add up to {' + '.join(map(str, weights))} = {sum(weights)}%, not 100%.",
         }

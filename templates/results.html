@@ -20,8 +20,24 @@
         <div><dt>Source</dt><dd><a class="source" href="{{ issue.source.url }}">{{ issue.source.label }}</a></dd></div>
         {% endif %}
       </dl>
-      <h2>Current text</h2>
-      <p class="current">{{ issue.quote or "This section is missing from the plan." }}</p>
+      <div class="panes">
+        <div>
+          <h2>Current text</h2>
+          <p class="current">{{ issue.quote or "This section is missing from the plan." }}</p>
+        </div>
+        {% if issue.draft %}
+        <div>
+          <h2>AI draft</h2>
+          <p class="draft">{{ issue.draft }}</p>
+          <p class="check">{{ issue.check }}</p>
+        </div>
+        {% elif issue.check %}
+        <div>
+          <h2>AI draft</h2>
+          <p class="error">{{ issue.check }}</p>
+        </div>
+        {% endif %}
+      </div>
     </section>
     {% else %}
     <section class="issue">

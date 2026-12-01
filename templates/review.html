@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Revised plan · Course Plan Assistant{% endblock %}
+{% block body %}
+<div class="shell">
+  <main class="card">
+    <h1>Revised plan</h1>
+    <hr>
+    <ul class="counts">
+      <li><strong>{{ counts.accept }}</strong> accepted</li>
+      <li><strong>{{ counts.edit }}</strong> edited</li>
+      <li><strong>{{ counts.reject }}</strong> rejected</li>
+      {% if counts.seen %}<li><strong>{{ counts.seen }}</strong> seen</li>{% endif %}
+      {% set undecided = total - counts.values()|sum %}
+      {% if undecided > 0 %}<li><strong>{{ undecided }}</strong> not decided</li>{% endif %}
+    </ul>
+    <p class="lead">Text from accepted and edited drafts is tinted. Copy the revised plan and paste it into the implementation in Peppi.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="copy">Copy revised plan</button>
+      <a class="btn" href="{{ url_for('index') }}">Check a new plan</a>
+      <span class="hint" id="copied" aria-live="polite"></span>
+    </div>
+    <div class="revised">{% for part in revised.parts %}{% if part.ai %}<mark class="ai">{{ part.text }}</mark>{% else %}{{ part.text }}{% endif %}{% endfor %}</div>
+  </main>
+</div>
+<script>
+  // Copy the plain text, not the tinted markup.
+  document.getElementById("copy").addEventListener("click", function () {
+    var copied = document.getElementById("copied");
+    navigator.clipboard.writeText({{ revised.text|tojson }}).then(
+      function () { copied.textContent = "Copied. Paste it into the implementation in Peppi."; },
+      function () { copied.textContent = "Copying didn't work. Select the plan text and copy it by hand."; }
+    );
+  });
+</script>
+{% endblock %}

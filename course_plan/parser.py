@@ -1,0 +1,59 @@
+"""Split pasted plain text into sections by Metropolia's real headings.
+
+A heading is a line that equals one of the known headings, ignoring case and surrounding
+whitespace. A section's text is everything up to the next heading. A section that is
+absent, empty or just "-" is left out of the result, so callers treat it as missing.
+"""
+
+import re
+
+PLAN_HEADINGS = [
+    "Learning outcomes",
+    "Content",
+    "Learning Activities and AI Use",
+    "Student workload",
+    "Assessment methods and criteria",
+    "Assessment criteria, satisfactory (1)",
+    "Assessment criteria, good (3)",
+    "Assessment criteria, excellent (5)",
+    "Assessment criteria, approved/failed",
+    "Exam dates and retake possibilities",
+]
+
+COURSE_HEADINGS = ["Credits", "Objective", "Content"]
+
+CREDITS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:cr|credits?|op)\b", re.IGNORECASE)
+
+
+def split_sections(text, headings):
+    """Return (header, sections): the text before the first heading, and {heading: text}."""
+    by_key = {h.lower(): h for h in headings}
+    header, sections, current = [], {}, None
+    for line in text.splitlines():
+        heading = by_key.get(line.strip().lower())
+        if heading:
+            current = heading
+            sections[current] = []
+        elif current:
+            sections[current].append(line)
+        else:
+            header.append(line)
+    sections = {h: "\n".join(lines).strip() for h, lines in sections.items()}
+    sections = {h: t for h, t in sections.items() if t not in ("", "-")}
+    return "\n".join(header).strip(), sections
+
+
+def read_credits(text):
+    """The first credit count in `text`, e.g. 5 from "Implementation, spring 2027 · 5 cr". None if absent."""
+    match = CREDITS.search(text or "")
+    return float(match.group(1).replace(",", ".")) if match else None
+
+
+def parse_course(text):
+    _, sections = split_sections(text, COURSE_HEADINGS)
+    return {"credits": read_credits(sections.get("Credits")), "sections": sections}
+
+
+def parse_plan(text):
+    header, sections = split_sections(text, PLAN_HEADINGS)
+    return {"header": header, "credits": read_credits(header), "sections": sections}

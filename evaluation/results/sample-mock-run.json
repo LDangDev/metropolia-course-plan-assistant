@@ -1,0 +1,264 @@
+{
+  "started": "2026-12-01-194113",
+  "cap_usd": 1.0,
+  "prices": {
+    "mock": [
+      0,
+      0
+    ]
+  },
+  "estimate_usd": {
+    "mock": 0.0
+  },
+  "total_cost_usd": 0.0,
+  "models": {
+    "mock": {
+      "plans_run": 12,
+      "requests": 26,
+      "first_try_pass_rate": 1.0,
+      "retries": 0,
+      "flags": 0,
+      "false_alarms": 0,
+      "missed_gaps": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0.0,
+      "seconds_per_check": 0.0,
+      "stopped_at_cap": false,
+      "plans": [
+        {
+          "name": "clean-data-vis",
+          "expected": [],
+          "found": [],
+          "missed": [],
+          "unexpected": [],
+          "requests": 1,
+          "first_try_passes": 1,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "clean-web",
+          "expected": [],
+          "found": [],
+          "missed": [],
+          "unexpected": [],
+          "requests": 1,
+          "first_try_passes": 1,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "no-hours",
+          "expected": [
+            "workload"
+          ],
+          "found": [
+            "workload"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "no-weightings",
+          "expected": [
+            "weightings"
+          ],
+          "found": [
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "weights-not-100",
+          "expected": [
+            "weightings"
+          ],
+          "found": [
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "no-ai-rule",
+          "expected": [
+            "ai-use"
+          ],
+          "found": [
+            "ai-use"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "missing-grade-5",
+          "expected": [
+            "grade-criteria"
+          ],
+          "found": [
+            "grade-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "missing-grades-1-and-3",
+          "expected": [
+            "grade-criteria"
+          ],
+          "found": [
+            "grade-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "vague-grade-1",
+          "expected": [
+            "vague-criteria"
+          ],
+          "found": [
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 1,
+          "first_try_passes": 1,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "no-hours-no-ai",
+          "expected": [
+            "workload",
+            "ai-use"
+          ],
+          "found": [
+            "ai-use",
+            "workload"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 3,
+          "first_try_passes": 3,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "no-weightings-no-ai-vague",
+          "expected": [
+            "weightings",
+            "ai-use",
+            "vague-criteria"
+          ],
+          "found": [
+            "ai-use",
+            "weightings",
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 3,
+          "first_try_passes": 3,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        },
+        {
+          "name": "four-gaps",
+          "expected": [
+            "workload",
+            "weightings",
+            "ai-use",
+            "grade-criteria"
+          ],
+          "found": [
+            "ai-use",
+            "workload",
+            "grade-criteria",
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 5,
+          "first_try_passes": 5,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "seconds": 0.0,
+          "cost_usd": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -14,3 +14,11 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# Evaluation: mock smoke-test results are noise (one sample is committed); real runs are kept as evidence
+evaluation/results/*-mock.json
+
+# Local tooling
+.claude/worktrees/
+.playwright-mcp/
+.impeccable/

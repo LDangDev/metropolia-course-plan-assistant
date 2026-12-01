@@ -61,6 +61,20 @@ def test_in_mock_mode_the_example_renders_drafts_and_the_mock_label(client):
     assert "AI check failed" not in page
 
 
+def test_the_example_renders_the_ai_use_picker_with_four_levels_and_the_recommended_one_selected(client):
+    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    ai_use = page[page.index('id="issue-ai-use"'):page.index('id="issue-', page.index('id="issue-ai-use"') + 1)]
+
+    assert "Most important" in ai_use
+    assert ai_use.count('name="ai-level"') == 4
+    for label in ("Not allowed", "Allowed, must be reported", "Allowed", "Required"):
+        assert label in ai_use
+    assert 'value="report" checked' in ai_use
+    assert ai_use.count(" checked") == 1
+    assert "AI tools are allowed, but their use must be reported" in ai_use  # the recommended draft is shown
+    assert "Using AI tools is not allowed in this course" in ai_use  # the other statements travel with the page
+
+
 def test_the_mock_label_is_on_the_input_page_too(client):
     assert "Mock AI: sample drafts" in client.get("/").get_data(as_text=True)
 

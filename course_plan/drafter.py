@@ -38,11 +38,32 @@ def mock_weightings(course_text, plan_text):
     }
 
 
+def mock_ai_use(course_text, plan_text):
+    """One answer: the recommended level ("not_allowed", "report", "free" or "required"),
+    a one-sentence reason, and a statement for each of the four levels."""
+    return {
+        "quote": "",
+        "level": "report",
+        "level_reason": "The weekly assignments and the final project are graded work done outside class, "
+        "so AI help is useful but the teacher needs to see where it was used.",
+        "drafts": {
+            "not_allowed": "Using AI tools is not allowed in this course: all assignments, the final project "
+            "and the exam must be your own work.",
+            "report": "AI tools are allowed, but their use must be reported: in each assignment and in the final "
+            "project, say which tool you used and for what.",
+            "free": "AI tools are allowed in the assignments and the final project, and you don't need to report "
+            "their use. You are responsible for everything you hand in.",
+            "required": "Using AI tools is required in the final project: you build one chart with an AI assistant "
+            "and compare it with your own version.",
+        },
+    }
+
+
 class MockDrafter:
     """The default drafter: deterministic sample drafts, so the app runs without an API key."""
 
     is_mock = True
-    answers = {"workload": mock_workload, "weightings": mock_weightings}
+    answers = {"workload": mock_workload, "weightings": mock_weightings, "ai-use": mock_ai_use}
 
     def draft(self, kind, course_text, plan_text):
         return json.dumps(self.answers[kind](course_text, plan_text))

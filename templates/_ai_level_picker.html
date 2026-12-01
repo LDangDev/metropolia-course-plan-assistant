@@ -1,0 +1,23 @@
+{# The AI-use level picker (AI-use issue only). All four statements came in one drafter call and
+   travel with the page as data-draft, so switching level swaps the AI draft with no new AI call.
+   The chosen statement is written into this issue's .draft, the same element every issue uses. #}
+<fieldset class="levels">
+  <legend><h2>AI-use level for this course</h2></legend>
+  {% for key, label in ai_levels.items() %}
+  <label class="level">
+    <input type="radio" name="ai-level" data-draft="{{ issue.drafts[key] }}" value="{{ key }}"{% if key == issue.level %} checked{% endif %}>
+    <span class="level-label">{{ label }}{% if key == issue.level %} <span class="hint">AI pick</span>{% endif %}</span>
+    <span class="hint">{{ ai_level_hints[key] }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
+<p class="level-why"><b>Why the AI suggests “{{ ai_levels[issue.level] }}”:</b> {{ issue.level_reason }}</p>
+<script>
+  document.querySelectorAll(".levels input").forEach(function (input) {
+    input.addEventListener("change", function () {
+      var draft = input.closest(".issue").querySelector(".draft");
+      draft.textContent = input.dataset.draft;
+      draft.dataset.level = input.value;
+    });
+  });
+</script>

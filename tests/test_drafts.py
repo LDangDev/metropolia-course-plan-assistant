@@ -5,6 +5,7 @@ import json
 from course_plan.drafter import MockDrafter
 from course_plan.example import EXAMPLE_COURSE, EXAMPLE_PLAN
 from course_plan.review import review
+from course_plan.revise import apply
 
 COURSE = """Credits
 5 cr
@@ -179,6 +180,21 @@ def test_weightings_that_dont_add_up_are_replaced_by_the_draft():
     assert weightings["mode"] == "replace"
     assert weightings["quote"] == "Weekly assignments 30%, final project 40%, exam 20%."
     assert weightings["check"] == "Draft re-checked: 30 + 50 + 20 = 100% ✓"
+
+
+def test_wrong_weightings_need_a_quote_so_accepting_the_draft_keeps_the_rest_of_the_section():
+    # An empty quote would replace the whole section, dropping "The criteria are discussed ...".
+    plan = PLAN.replace("Weekly assignments, a final project and an exam.", "Weekly assignments 30%, final project 40%, exam 20%.")
+    no_quote = json.dumps({"quote": "", "draft": json.loads(GOOD_WEIGHTINGS)["draft"]})
+    quoted = json.dumps({"quote": "Weekly assignments 30%, final project 40%, exam 20%.", "draft": json.loads(GOOD_WEIGHTINGS)["draft"]})
+    drafter = FakeDrafter(workload=[GOOD_WORKLOAD], weightings=[no_quote, quoted])
+
+    weightings = issue(review(COURSE, plan, drafter), "weightings")
+    revised = apply(plan, [weightings], {"weightings": {"action": "accept"}})["text"]
+
+    assert drafter.requests.count("weightings") == 2
+    assert "The criteria are discussed in the first lecture." in revised
+    assert "exam 20%. To pass" in revised
 
 
 def test_no_draft_is_requested_for_exam_dates_or_credits():

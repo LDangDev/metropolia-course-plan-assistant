@@ -19,7 +19,7 @@ import os
 import time
 
 from course_plan.parser import parse_course, parse_plan
-from course_plan.rules import GRADE_SECTIONS, HOURS_PER_CREDIT, grade_of
+from course_plan.rules import GRADE_SECTIONS, HOURS_PER_CREDIT, grade_of, sentences, weightings
 
 # Share of the total hours per activity in the mock workload draft.
 WORKLOAD_SHARES = [("lectures", 0.10), ("lab sessions", 0.20), ("weekly assignments", 0.30), ("final project", 0.33)]
@@ -41,8 +41,10 @@ def mock_workload(course_text, plan_text):
 
 
 def mock_weightings(course_text, plan_text):
+    """Adds weightings, or replaces the first sentence with percentages when the plan already has some."""
+    text = parse_plan(plan_text)["sections"].get("Assessment methods and criteria", "")
     return {
-        "quote": "",
+        "quote": next((s for s in sentences(text) if weightings(s)), ""),
         "draft": "Weekly assignments 30%, final project 50%, exam 20%. "
         "To pass the course, you need at least 50% of the total points.",
     }

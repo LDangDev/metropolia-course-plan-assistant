@@ -58,6 +58,8 @@ def validate_workload(answer, course, plan, plan_text, issue):
 
 def validate_weightings(answer, course, plan, plan_text, issue):
     draft = answer.get("draft")
+    if issue["mode"] == "replace" and not answer.get("quote"):
+        return None  # wrong percentages: without the quoted passage the draft would replace the whole section
     if not isinstance(draft, str) or check_weightings(course, with_draft(plan_text, issue, draft)):
         return None
     if not any(THRESHOLD_WORDS.search(s) for s in sentences(draft)):

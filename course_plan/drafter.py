@@ -176,7 +176,7 @@ PROMPTS = {
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-5.4-mini"  # a cheap current model; the evaluation (ticket #11) confirms or changes it
+DEFAULT_MODEL = "gpt-5.4-mini"  # chosen by the 1.12.2026 evaluation run (see README); nano is cheaper but deprecated
 
 
 class OpenAIDrafter:

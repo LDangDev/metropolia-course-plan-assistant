@@ -35,8 +35,8 @@ from course_plan.drafts import ATTEMPTS, FAILED
 from course_plan.review import review
 from evaluation.plans import PLANS
 
-# USD per 1 million tokens: (input, output). From OpenAI's model pages, looked up 2026-12-01.
-# TO CONFIRM at https://openai.com/api/pricing before a real run; add a row for any model you evaluate.
+# USD per 1 million tokens: (input, output). Confirmed against https://developers.openai.com/api/docs/pricing
+# on 2026-12-01. Check again before a real run, and add a row for any model you evaluate.
 PRICES = {
     "gpt-5.4-nano": (0.20, 1.25),
     "gpt-5.4-mini": (0.75, 4.50),

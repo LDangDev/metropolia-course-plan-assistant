@@ -70,12 +70,14 @@ It prints a cost estimate before any call and stops at a cost cap. Each run is s
 .venv/bin/python -m evaluation.evaluate gpt-5.4-nano gpt-5.4-mini --cap 1.00
 ```
 
-> **TO FILL IN after the real run.** Chosen model: `<model>` (the cheapest that passes). Run date: `<date>`. Results file: `evaluation/results/<file>.json`.
->
-> | Model | First-try pass rate | Retries | Flags | False alarms (2 clean plans) | Missed gaps | Tokens in / out | Cost (USD) | Seconds per check |
-> |---|---|---|---|---|---|---|---|---|
-> | gpt-5.4-nano | _ | _ | _ | _ | _ | _ | _ | _ |
-> | gpt-5.4-mini | _ | _ | _ | _ | _ | _ | _ | _ |
+Real run on 1.12.2026: 12 plans and 26 AI requests per model, $0.025 for the whole run. Results: [`evaluation/results/2026-12-01-204001-gpt-5.4-nano-gpt-5.4-mini.json`](evaluation/results/2026-12-01-204001-gpt-5.4-nano-gpt-5.4-mini.json).
+
+| Model | First-try pass rate | Retries | Flags | False alarms (2 clean plans) | Missed gaps | Tokens in / out | Cost (USD) | Seconds per check |
+|---|---|---|---|---|---|---|---|---|
+| gpt-5.4-nano | 85% | 4 | 2 | 0 | 0 | 16,206 / 2,329 | 0.0062 | 3.5 |
+| gpt-5.4-mini | 88% | 3 | 2 | 0 | 0 | 15,588 / 1,668 | 0.0192 | 2.5 |
+
+Both models found every planted gap and raised nothing on the clean plans. When a first draft broke a rule, the re-check caught it: some passed on the retry, and the rest were shown as "AI check failed" instead of a wrong draft. **The default is `gpt-5.4-mini`.** By the "cheapest that passes" rule nano would win, but OpenAI's model page marks gpt-5.4-nano as deprecated. mini is also faster and scores slightly higher, at about $0.002 per check.
 
 **Mock smoke test only (not an AI score).** `python -m evaluation.evaluate --mock` runs the same script with the mock drafter and no API calls. It checks that the script and rules work end to end: 12 of 12 plans, 26 requests, 100% first-try pass, 0 retries, 0 flags, 0 false alarms, 0 missed gaps. The mock's canned drafts are written to pass, so this says nothing about a real model. A sample is in `evaluation/results/sample-mock-run.json`.
 

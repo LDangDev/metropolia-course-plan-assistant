@@ -50,6 +50,9 @@ Keep branches short-lived and aim to merge within a week.
 
 ## Before you commit
 
+- Turn on the pre-commit hook once in each fresh clone: `git config core.hooksPath .githooks`. Before every commit, [`.githooks/pre-commit`](.githooks/pre-commit) runs Gitleaks on the staged changes, then the test suite on the staged files. If either fails, it refuses the commit and nothing is committed.
+  - The hook needs Gitleaks and the `.venv` from the README's "Run it". Without Gitleaks it refuses every commit, so a missing scanner can't let a secret through. Install it with `brew install gitleaks`, or from the [Gitleaks releases](https://github.com/gitleaks/gitleaks/releases), then check that `gitleaks version` works.
+  - The hook doesn't read `.env`. Don't skip it with `git commit --no-verify`, and don't pipe its output: a pipe hides the exit code, which is how a Gitleaks warning was once ignored.
 - Run `.venv/bin/python -m pytest`. It must pass.
 - Secrets stay out of git. Keys live in your shell environment or in `.env`, which git ignores. `.env.example` holds the variable names with empty values.
 - Real names, emails and other personal data stay out of git, in code, test data and docs alike.

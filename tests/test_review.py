@@ -294,6 +294,22 @@ def test_a_negated_ai_level_does_not_count_as_that_level():
     assert issue["title"] == "No AI-use level"
 
 
+def test_a_plan_naming_two_ai_levels_is_a_must_fix():
+    [issue] = issues_with_id(with_ai_use("AI use is allowed. AI is not allowed in the exam."), "ai-use")
+
+    assert issue["severity"] == "must"
+    assert issue["title"] == "More than one AI-use level"
+
+
+def test_report_phrasings_and_a_capitalised_artificial_intelligence_name_one_level():
+    for statement in (
+        "AI is allowed, but you must report it.",
+        "AI is allowed, but you are required to report it.",
+        "Artificial intelligence tools are not allowed.",
+    ):
+        assert issues_with_id(with_ai_use(statement), "ai-use") == [], statement
+
+
 def test_weightings_in_a_sentence_that_mentions_passing_still_count():
     plan = with_assessment("Exam 40%, project 60% (both must be passed).")
 

@@ -201,7 +201,8 @@ AI_LEVEL_HINTS = {
     "free": "No need to report",
     "required": "AI is part of the tasks",
 }
-MENTIONS_AI = re.compile(r"\bAI\b|artificial intelligence")
+MENTIONS_AI = re.compile(r"\bAI\b|[Aa]rtificial intelligence")
+MUST_REPORT = re.compile(r"must (?:be )?report|required to report")
 
 
 def ai_levels(text):
@@ -213,7 +214,7 @@ def ai_levels(text):
         lower = sentence.lower()
         if "not allowed" in lower:
             found.add("not_allowed")
-        elif "must be reported" in lower:
+        elif MUST_REPORT.search(lower):  # before "required": "required to report" is the report level
             found.add("report")
         elif "required" in lower and "not required" not in lower:  # "AI is not required" names no level
             found.add("required")
@@ -224,7 +225,8 @@ def ai_levels(text):
 
 def check_ai_use(course, plan):
     text = plan["sections"].get("Learning Activities and AI Use", "")
-    if ai_levels(text):
+    levels = ai_levels(text)
+    if len(levels) == 1:
         return None
     return {
         "id": "ai-use",
@@ -232,10 +234,11 @@ def check_ai_use(course, plan):
         "origin": "rule",
         "section": "Learning Activities and AI Use",
         "mode": "append",
-        "title": "No AI-use level",
+        "title": "More than one AI-use level" if levels else "No AI-use level",
         "quote": text,
-        "why": "The plan doesn't say whether students may use AI. Without a rule, a student can commit misconduct by accident. "
-        "Name one level: " + " / ".join(level.lower() for level in AI_LEVELS.values()) + ".",
+        "why": ("The plan names more than one AI-use level, so students can't tell which one applies. " if levels
+                else "The plan doesn't say whether students may use AI. Without a rule, a student can commit misconduct by accident. ")
+        + "Name one level: " + " / ".join(level.lower() for level in AI_LEVELS.values()) + ".",
         "source": SOURCES["ai"],
     }
 

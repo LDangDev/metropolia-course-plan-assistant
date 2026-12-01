@@ -350,6 +350,13 @@ def test_an_ai_use_statement_naming_no_level_or_the_wrong_level_is_rejected():
     assert issue(review(COURSE, NO_AI_PLAN, drafter), "ai-use")["draft"] is None
 
 
+def test_report_statements_saying_must_report_or_required_to_report_are_read_as_the_report_level():
+    for statement in ("AI is allowed, but you must report it.", "AI is allowed, but you are required to report it."):
+        ai_use = issue(review(COURSE, NO_AI_PLAN, ai_use_drafter(with_statement("report", statement))), "ai-use")
+
+        assert ai_use["draft"] == statement
+
+
 def test_the_ai_use_issue_is_first_even_with_drafts():
     result = review(COURSE, NO_AI_PLAN.replace("Exam in week 7. One retake in week 9.", "-"), ai_use_drafter(GOOD_AI_USE))
 

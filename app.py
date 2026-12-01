@@ -4,8 +4,10 @@ Run:  python app.py   then open http://127.0.0.1:5001  (5000 is often taken by m
 """
 
 import json
+import logging
 from collections import Counter
 
+from dotenv import load_dotenv
 from flask import Flask, render_template, request
 
 from course_plan.drafter import choose_drafter
@@ -84,4 +86,6 @@ def create_app(drafter=None):
 
 
 if __name__ == "__main__":
+    load_dotenv()  # read .env only when run by hand, so tests never see a real key
+    logging.basicConfig(level=logging.INFO, format="%(message)s")  # OpenAI calls and draft checks in the terminal
     create_app().run(debug=True, port=5001)

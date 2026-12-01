@@ -45,12 +45,14 @@ python3 -m venv .venv
 
 Run the tests with `.venv/bin/python -m pytest`. They never call OpenAI.
 
-Without a key the app uses a mock drafter and says so ("Mock AI: sample drafts"). To use OpenAI, set your own key before starting the app (see `.env.example`):
+Without a key the app uses a mock drafter and says so ("Mock AI: sample drafts"). To use OpenAI, copy `.env.example` to `.env` and fill in your own key. The app and the evaluation script read `.env` when they start (git ignores it):
 
 ```sh
-export OPENAI_API_KEY=...           # your own key
-export OPENAI_MODEL=gpt-5.4-mini    # optional; this is the default
+OPENAI_API_KEY=...           # your own key
+OPENAI_MODEL=gpt-5.4-mini    # optional; this is the default
 ```
+
+Variables already set in your shell take precedence over `.env`.
 
 ## Evaluation
 
@@ -65,7 +67,6 @@ The evaluation script runs the real drafter on 12 invented plans: 10 with plante
 It prints a cost estimate before any call and stops at a cost cap. Each run is saved in `evaluation/results/`.
 
 ```sh
-export OPENAI_API_KEY=...
 .venv/bin/python -m evaluation.evaluate gpt-5.4-nano gpt-5.4-mini --cap 1.00
 ```
 

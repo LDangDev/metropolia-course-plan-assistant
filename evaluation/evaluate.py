@@ -27,6 +27,8 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from course_plan.drafter import PROMPTS, SYSTEM_PROMPT, MockDrafter, OpenAIDrafter
 from course_plan.drafts import ATTEMPTS, FAILED
 from course_plan.review import review
@@ -179,4 +181,5 @@ def main(argv=None, results_dir=RESULTS_DIR):
 
 
 if __name__ == "__main__":
+    load_dotenv()  # read .env only when run by hand, so tests never see a real key
     main()

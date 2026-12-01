@@ -39,7 +39,25 @@ def test_posting_the_example_renders_the_workload_issue(client):
     assert "https://opiskelijan.metropolia.fi/en/guidelines-and-practises/rules-and-regulations/study-guidelines" in page
 
 
-@pytest.mark.parametrize("course, plan", [("", EXAMPLE_PLAN), (EXAMPLE_COURSE, "  "), ("", "")])
+def test_posting_the_example_renders_the_ai_use_issue_first_and_the_passed_checks(client):
+    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+
+    assert page.index('id="issue-ai-use"') == page.index('id="issue-')
+    assert "No AI-use level" in page
+    assert "Passed checks" in page
+    assert "Credits match the course description" in page
+    assert "Grade criteria for 1, 3 and 5 (or approved/failed)" in page
+    assert "https://opiskelijan.metropolia.fi/en/guidelines-and-practises/rules-and-regulations/degree-regulations" in page
+
+
+def test_input_page_lists_every_check(client):
+    page = client.get("/").get_data(as_text=True)
+
+    for label in ("Required sections filled in", "An AI-use level named", "Weightings of the assessed parts, summing to 100%"):
+        assert label in page
+
+
+@pytest.mark.parametrize("course, plan",[("", EXAMPLE_PLAN), (EXAMPLE_COURSE, "  "), ("", "")])
 def test_an_empty_box_shows_a_clear_message(client, course, plan):
     response = client.post("/check", data={"course": course, "plan": plan})
     page = response.get_data(as_text=True)

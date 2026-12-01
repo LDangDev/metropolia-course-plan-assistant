@@ -122,3 +122,15 @@ def test_an_empty_box_shows_a_clear_message(client, course, plan):
 
     assert response.status_code == 400
     assert "Paste both the course description and the implementation plan" in page
+
+
+def test_without_a_key_the_app_uses_the_mock_drafter():
+    assert "Mock AI: sample drafts" in create_app().test_client().get("/").get_data(as_text=True)
+
+
+def test_with_a_key_the_app_uses_openai_and_hides_the_mock_label(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-a-real-key")  # no request is made: the page needs no draft
+
+    page = create_app().test_client().get("/").get_data(as_text=True)
+
+    assert "Mock AI" not in page

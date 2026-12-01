@@ -21,3 +21,4 @@ evaluation/results/*-mock.json
 # Local tooling
 .claude/worktrees/
 .playwright-mcp/
+.impeccable/

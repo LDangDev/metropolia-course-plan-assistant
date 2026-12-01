@@ -325,3 +325,33 @@ def test_the_ai_use_issue_is_first_even_with_drafts():
     result = review(COURSE, NO_AI_PLAN.replace("Exam in week 7. One retake in week 9.", "-"), ai_use_drafter(GOOD_AI_USE))
 
     assert [i["id"] for i in result["issues"]][0] == "ai-use"
+
+
+def test_a_draft_is_validated_as_it_will_be_applied_replacing_only_the_first_match():
+    # Applying replaces the first "20 h" only (60 -> 85 h), so this draft must not pass as 135 h.
+    plan = PLAN.replace("Two weeks of lectures and assignments.", "Lectures 20 h, labs 20 h, project 20 h.")
+    answer = json.dumps({"quote": "20 h", "draft": "45 h"})
+    drafter = FakeDrafter(workload=[answer, answer], weightings=[GOOD_WEIGHTINGS])
+
+    workload = issue(review(COURSE, plan, drafter), "workload")
+
+    assert workload["draft"] is None
+    assert workload["check"].startswith(FAILED)
+
+
+def test_a_workload_draft_with_no_credits_anywhere_is_still_rechecked():
+    plan = PLAN.replace(" · 5 cr", "")
+    answer = json.dumps({"quote": "Two weeks of lectures and assignments.", "draft": "Total workload 135 h."})
+    drafter = FakeDrafter(workload=[answer], weightings=[GOOD_WEIGHTINGS])
+
+    workload = issue(review("", plan, drafter), "workload")
+
+    assert workload["draft"] == "Total workload 135 h."
+    assert workload["check"].startswith("Draft re-checked: 135 h")
+
+
+def test_the_mock_gives_no_workload_draft_when_no_credits_are_given():
+    workload = issue(review("", PLAN.replace(" · 5 cr", ""), MockDrafter()), "workload")
+
+    assert workload["draft"] is None
+    assert workload["check"].startswith(FAILED)

@@ -9,13 +9,15 @@ answer through `add_draft`. The answer is a JSON text. It is kept only when:
 A failed answer is retried once. If that fails too, the issue gets no draft and an
 "AI check failed" line instead.
 
-To add a draft kind: write `validate_<kind>(answer, course, plan, issue)` returning the issue fields
+To add a draft kind: write `validate_<kind>(answer, course, plan, plan_text, issue)` returning the issue fields
 to add ({"draft", "check", ...}) or None when the answer fails, and add it to VALIDATORS under the
 issue id. The drafters then need an answer for that kind.
 """
 
 import json
 
+from course_plan.parser import parse_plan
+from course_plan.revise import apply
 from course_plan.rules import (
     AI_LEVELS,
     GRADE_SECTIONS,
@@ -26,6 +28,7 @@ from course_plan.rules import (
     check_grade_criteria,
     check_weightings,
     check_workload,
+    grade_of,
     sentences,
     stated_hours,
     weightings,
@@ -35,30 +38,24 @@ ATTEMPTS = 2  # the first try and one retry
 FAILED = "AI check failed: the AI's draft didn't pass the rules twice, so no draft is shown. Please write this part yourself."
 
 
-def with_draft(plan, issue, draft):
-    """A copy of the parsed plan with `draft` put into the issue's section, by the issue's mode."""
-    sections = dict(plan["sections"])
-    current = sections.get(issue["section"], "")
-    if issue["mode"] == "replace" and issue["quote"]:
-        sections[issue["section"]] = current.replace(issue["quote"], draft)
-    elif issue["mode"] == "replace" or not current:
-        sections[issue["section"]] = draft
-    else:
-        sections[issue["section"]] = current + "\n" + draft
-    return plan | {"sections": sections}
+def with_draft(plan_text, issue, draft):
+    """The parsed plan with `draft` accepted: put in exactly as `apply` puts it into the revised plan,
+    so the text the rules re-check is the text the teacher gets."""
+    return parse_plan(apply(plan_text, [issue], {issue["id"]: {"action": "accept", "text": draft}})["text"])
 
 
-def validate_workload(answer, course, plan, issue):
+def validate_workload(answer, course, plan, plan_text, issue):
     draft = answer.get("draft")
-    if not isinstance(draft, str) or check_workload(course, with_draft(plan, issue, draft)):
+    if not isinstance(draft, str) or check_workload(course, with_draft(plan_text, issue, draft)):
         return None
-    expected = (course["credits"] or plan["credits"]) * HOURS_PER_CREDIT
-    return {"draft": draft, "check": f"Draft re-checked: {stated_hours(draft)} h, within {expected:g} h ± 15% ✓"}
+    credits = course["credits"] or plan["credits"]
+    within = f", within {credits * HOURS_PER_CREDIT:g} h ± 15%" if credits else ""
+    return {"draft": draft, "check": f"Draft re-checked: {stated_hours(draft)} h{within} ✓"}
 
 
-def validate_weightings(answer, course, plan, issue):
+def validate_weightings(answer, course, plan, plan_text, issue):
     draft = answer.get("draft")
-    if not isinstance(draft, str) or check_weightings(course, with_draft(plan, issue, draft)):
+    if not isinstance(draft, str) or check_weightings(course, with_draft(plan_text, issue, draft)):
         return None
     if not any(THRESHOLD_WORDS.search(s) for s in sentences(draft)):
         return None  # the assessment guidance also asks for a passing threshold
@@ -66,24 +63,24 @@ def validate_weightings(answer, course, plan, issue):
     return {"draft": draft, "check": f"Draft re-checked: {' + '.join(map(str, weights))} = {sum(weights)}% ✓"}
 
 
-def validate_grade_criteria(answer, course, plan, issue):
+def validate_grade_criteria(answer, course, plan, plan_text, issue):
     """The answer gives "criteria": {"1": text, "3": text, ...}, one text for each missing grade."""
     criteria = answer.get("criteria")
     if not isinstance(criteria, dict):
         return None
     missing = [h for h in GRADE_SECTIONS if h not in plan["sections"]]
-    texts = [criteria.get(h[-2]) for h in missing]  # "Assessment criteria, good (3)" -> "3"
+    texts = [criteria.get(grade_of(h)) for h in missing]
     if not all(isinstance(t, str) and t.strip() not in ("", "-") for t in texts):
-        return None
-    if check_grade_criteria(course, plan | {"sections": plan["sections"] | dict(zip(missing, texts))}):
         return None
     # The draft goes into the first missing section. Any further grades follow with their own
     # headings, so the revised plan reads (and parses) as one section per grade.
     draft = "\n\n".join([texts[0]] + [f"{h}\n{t}" for h, t in zip(missing[1:], texts[1:])])
+    if check_grade_criteria(course, with_draft(plan_text, issue, draft)):
+        return None
     return {"draft": draft, "check": "Draft re-checked: criteria for grades 1, 3 and 5 are present ✓"}
 
 
-def validate_ai_use(answer, course, plan, issue):
+def validate_ai_use(answer, course, plan, plan_text, issue):
     """One answer holds the recommended level, a reason and a statement for each of the four levels.
     Every statement must name exactly its own level, so switching level in the page swaps in a valid draft."""
     level, reason, drafts = answer.get("level"), answer.get("level_reason"), answer.get("drafts")
@@ -94,7 +91,7 @@ def validate_ai_use(answer, course, plan, issue):
     for key, statement in drafts.items():
         if not isinstance(statement, str) or ai_levels(statement) != {key}:
             return None
-    if check_ai_use(course, with_draft(plan, issue, drafts[level])):
+    if check_ai_use(course, with_draft(plan_text, issue, drafts[level])):
         return None
     return {
         "draft": drafts[level],
@@ -113,31 +110,34 @@ VALIDATORS = {
 }
 
 
-def check_answer(raw, issue, course, plan, plan_text):
-    """The issue fields from one drafter answer, or None when the answer fails validation."""
+def json_object(raw):
+    """The drafter's answer as a dict, or None when it isn't a JSON object."""
     try:
         answer = json.loads(raw)
     except (TypeError, ValueError):
         return None
-    if not isinstance(answer, dict):
+    return answer if isinstance(answer, dict) else None
+
+
+def check_answer(raw, issue, course, plan, plan_text):
+    """The issue fields from one drafter answer, or None when the answer fails validation."""
+    answer = json_object(raw)
+    if answer is None:
         return None
     quote = answer.get("quote", "")
     if not isinstance(quote, str) or quote not in plan_text:
         return None
     if quote:
         issue = issue | {"quote": quote}  # the drafter named the exact passage its draft replaces
-    fields = VALIDATORS[issue["id"]](answer, course, plan, issue)
+    fields = VALIDATORS[issue["id"]](answer, course, plan, plan_text, issue)
     return fields and {"quote": issue["quote"]} | fields
 
 
 def check_vague_answer(raw, course, plan, plan_text):
     """One answer to the vague-criteria question: the AI issue, {} when the criteria are concrete,
     or None when the answer fails validation."""
-    try:
-        answer = json.loads(raw)
-    except (TypeError, ValueError):
-        return None
-    if not isinstance(answer, dict) or not isinstance(answer.get("vague"), bool):
+    answer = json_object(raw)
+    if answer is None or not isinstance(answer.get("vague"), bool):
         return None
     if not answer["vague"]:
         return {}
@@ -149,7 +149,7 @@ def check_vague_answer(raw, course, plan, plan_text):
     if not section:
         return None
     issue = VAGUE_ISSUE | {"section": section, "quote": quote, "reasoning": reasoning}
-    if check_grade_criteria(course, with_draft(plan, issue, draft)):
+    if check_grade_criteria(course, with_draft(plan_text, issue, draft)):
         return None
     return issue | {"draft": draft, "check": "Draft re-checked: the quoted text is in the plan, and the rewrite replaces it ✓"}
 

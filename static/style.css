@@ -114,7 +114,6 @@ mark.ai { background: var(--teal); color: inherit; }
 }
 @media (max-width: 560px) {
   .card { padding: 20px 16px; }
-  h1 { font-size: 1.75rem; }
   .actions .btn { flex: 1 1 100%; }
   .actions .hint { margin: 0; }
   .decide { position: static; align-items: stretch; }

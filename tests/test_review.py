@@ -286,3 +286,24 @@ def test_issues_are_ordered_ai_use_first_then_must_should_suggestion():
 
     ids = [i["id"] for i in review(COURSE, plan)["issues"]]
     assert ids == ["ai-use", "sections", "workload", "criteria-discussed"]
+
+
+def test_a_negated_ai_level_does_not_count_as_that_level():
+    [issue] = issues_with_id(with_ai_use("Use of AI tools is not required."), "ai-use")
+
+    assert issue["title"] == "No AI-use level"
+
+
+def test_weightings_in_a_sentence_that_mentions_passing_still_count():
+    plan = with_assessment("Exam 40%, project 60% (both must be passed).")
+
+    assert issues_with_id(plan, "weightings") == []
+
+
+def test_no_hours_is_a_must_fix_even_when_no_credits_are_given():
+    plan = plan_with_workload("Two weeks of lectures and assignments.").replace(" · 5 cr", "")
+
+    [issue] = [i for i in review("", plan)["issues"] if i["id"] == "workload"]
+
+    assert issue["severity"] == "must"
+    assert issue["title"] == "Workload has no hours"

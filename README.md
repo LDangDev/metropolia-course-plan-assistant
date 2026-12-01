@@ -84,7 +84,7 @@ Real run on 1.12.2026, on the final code: 12 plans and 26 AI requests per model 
 | gpt-5.4-nano | 69% | 8 | 1 | 1 | 1 | 18,819 / 4,474 | 0.0094 | 4.9 |
 | gpt-5.4-mini | 88% | 3 | 2 | 0 | 0 | 15,977 / 2,343 | 0.0225 | 2.8 |
 
-**The default is `gpt-5.4-mini`.** It found every planted gap and raised nothing on the clean plans. When a first draft broke a rule, the re-check caught it: one passed on the retry, and two (both missing-grade-criteria drafts) were shown as "AI check failed" instead of a wrong draft. nano is cheaper, but it called a clean plan's criteria vague, missed a vague one, and needed more than twice the retries. OpenAI's model page also marks it as deprecated. mini costs about $0.002 per check.
+**The default is `gpt-5.4-mini`.** In this run it missed no gap and raised nothing on the 2 clean plans. Three of its first answers failed validation: one passed on the retry, and two, both on plans with missing grade criteria, were shown as "AI check failed". nano is cheaper, but it called a clean plan's criteria vague, missed a vague one and needed more than twice the retries. mini costs about $0.002 per check. The run is too small to show that mini is better: the default rests on nano shutting down on 1 April 2027 and on the choice being easy to change. See "The model choice isn't proven" under [Limits](#limits).
 
 An earlier run the same day, before two validation fixes and a fuller AI-use prompt, gave mini the same score (88%, 3 retries, 2 flags) and nano 85% with no false alarms ([results](evaluation/results/2026-12-01-204001-gpt-5.4-nano-gpt-5.4-mini.json)). A single run of 12 plans is small, so treat the difference between the models as a signal, not a measurement.
 
@@ -103,6 +103,12 @@ An earlier run the same day, before two validation fixes and a fuller AI-use pro
 - **A pass is not a compliance certificate.** There are seven rule checks, not the whole regulations. They match patterns (hours, percentages, AI-level keywords), so unusual phrasing can be missed or misread.
 - **The AI check tests the rules, not the teaching.** It checks that drafted hours are within ±15%, that weightings sum to 100%, that one AI level is named and that quoted text exists. It can't tell whether a draft suits the course, so read every draft before accepting it.
 - **Small samples.** The evaluation is one run on 12 invented plans. The evidence is 20 hand-picked English plans, not a random sample. Treat the numbers as signals, not measurements.
+- **The model choice isn't proven.** The evaluation doesn't show that mini drafts better than nano.
+  - 26 requests from 12 variations of 2 invented courses can't separate 88% from 69%, and nano alone went from 85% to 69% between two runs (with code changes in between).
+  - Code rules find 14 of the 16 planted gaps, so only 2 gaps and the vague-criteria judgements test the model. The script also counts a failed vague-criteria check as a found gap.
+  - False alarms are counted on 2 plans, although 10 have concrete criteria. In the final run the AI raised a vague-criteria issue (a judgement or a failed check) on 3 of those 10 plans with nano and 1 with mini.
+  - It compared only two models, at their default reasoning levels. `gpt-5.4-nano` shuts down on 1 April 2027 ([OpenAI](https://developers.openai.com/api/docs/deprecations)), and its suggested replacement, `gpt-6-luna`, wasn't tested.
+  - mini stays the default because nano is being retired and the choice is easy to change (`OPENAI_MODEL`). A reliable choice needs more plans, more courses and several runs per model.
 
 ## What I'd do next
 

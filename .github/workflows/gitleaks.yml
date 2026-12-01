@@ -2,6 +2,7 @@ name: Secret scan
 
 on:
   push:
+    branches: [main] # PR commits are scanned by the pull_request run
   pull_request:
 
 permissions:

@@ -205,7 +205,9 @@ class OpenAIDrafter:
                 ],
             )
         except self.api_error as error:
-            log.warning("openai  %-15s %s  ERROR  %s: %s", kind, self.model, type(error).__name__, error)
+            # The type and HTTP status only: OpenAI's message for a wrong key quotes part of the key.
+            status = getattr(error, "status_code", None) or "no status"
+            log.warning("openai  %-15s %s  ERROR  %s (%s)", kind, self.model, type(error).__name__, status)
             return ""  # a failed call counts as a failed answer: retried once, then "AI check failed"
         usage = response.usage
         if usage:

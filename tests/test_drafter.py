@@ -23,3 +23,23 @@ def test_the_model_has_a_default(monkeypatch):
     monkeypatch.delenv("OPENAI_MODEL", raising=False)
 
     assert choose_drafter().model
+
+
+def test_a_failed_call_logs_the_error_type_but_never_its_message(monkeypatch, caplog):
+    """OpenAI's error text for a wrong key ends with part of the key, so it must not reach the log."""
+    import openai
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-a-real-key")
+    drafter = OpenAIDrafter()
+
+    class FailingCompletions:
+        def create(self, **kwargs):
+            raise openai.OpenAIError("Incorrect API key provided: sk-proj-****abcd")
+
+    drafter.client = type("Client", (), {"chat": type("Chat", (), {"completions": FailingCompletions()})()})()
+
+    with caplog.at_level("INFO"):
+        assert drafter.draft("workload", "course", "plan") == ""
+
+    assert "ERROR  OpenAIError" in caplog.text
+    assert "sk-" not in caplog.text

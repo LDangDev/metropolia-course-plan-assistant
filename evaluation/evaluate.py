@@ -21,6 +21,7 @@ Each run's results are written to evaluation/results/<time>-<models>.json.
 
 import argparse
 import json
+import logging
 import os
 import time
 from collections import Counter
@@ -182,4 +183,5 @@ def main(argv=None, results_dir=RESULTS_DIR):
 
 if __name__ == "__main__":
     load_dotenv()  # read .env only when run by hand, so tests never see a real key
+    logging.basicConfig(level=logging.INFO, format="%(message)s")  # each OpenAI call and draft check
     main()

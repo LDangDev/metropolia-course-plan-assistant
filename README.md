@@ -58,7 +58,7 @@ Variables already set in your shell take precedence over `.env`.
 
 The evaluation script runs the real drafter on 12 invented plans: 10 with planted gaps and 2 clean ones (`evaluation/plans.py`). For each model it measures:
 
-- **first-try pass rate:** the share of AI answers that pass the rule checks without a retry,
+- **first-try pass rate:** the share of AI requests whose first answer passes validation without a retry. The requests include the vague-criteria judgement, asked once per plan with grade criteria; a `{"vague": false}` answer counts as a pass,
 - **retries** and **flags** ("AI check failed" after both tries),
 - **false alarms:** issues raised on the 2 clean plans,
 - **missed gaps:** planted gaps that weren't raised,
@@ -70,7 +70,7 @@ It prints a cost estimate before any call and stops at a cost cap. Each run is s
 .venv/bin/python -m evaluation.evaluate gpt-5.4-nano gpt-5.4-mini --cap 1.00
 ```
 
-Real run on 1.12.2026: 12 plans and 26 AI requests per model, $0.025 for the whole run. Results: [`evaluation/results/2026-12-01-204001-gpt-5.4-nano-gpt-5.4-mini.json`](evaluation/results/2026-12-01-204001-gpt-5.4-nano-gpt-5.4-mini.json).
+Real run on 1.12.2026: 12 plans and 26 AI requests per model (14 drafts and 12 vague-criteria judgements, 10 of which are on plans with concrete criteria, where `{"vague": false}` is the right answer), $0.025 for the whole run. Results: [`evaluation/results/2026-12-01-204001-gpt-5.4-nano-gpt-5.4-mini.json`](evaluation/results/2026-12-01-204001-gpt-5.4-nano-gpt-5.4-mini.json).
 
 | Model | First-try pass rate | Retries | Flags | False alarms (2 clean plans) | Missed gaps | Tokens in / out | Cost (USD) | Seconds per check |
 |---|---|---|---|---|---|---|---|---|
@@ -78,6 +78,8 @@ Real run on 1.12.2026: 12 plans and 26 AI requests per model, $0.025 for the who
 | gpt-5.4-mini | 88% | 3 | 2 | 0 | 0 | 15,588 / 1,668 | 0.0192 | 2.5 |
 
 Both models found every planted gap and raised nothing on the clean plans. When a first draft broke a rule, the re-check caught it: some passed on the retry, and the rest were shown as "AI check failed" instead of a wrong draft. **The default is `gpt-5.4-mini`.** By the "cheapest that passes" rule nano would win, but OpenAI's model page marks gpt-5.4-nano as deprecated. mini is also faster and scores slightly higher, at about $0.002 per check.
+
+Two validation fixes came after this run and are not in its numbers: a weightings draft that corrects wrong percentages must now quote the passage it replaces (an empty quote is retried), and an AI-use statement must name exactly one level ("must report" and "required to report" read as the report level). They change which drafts pass, so the pass rates, retries and flags above may differ on the next real run. The rules still raise the same issues on these 12 plans (the mock run below still finds every gap with 0 false alarms).
 
 **Mock smoke test only (not an AI score).** `python -m evaluation.evaluate --mock` runs the same script with the mock drafter and no API calls. It checks that the script and rules work end to end: 12 of 12 plans, 26 requests, 100% first-try pass, 0 retries, 0 flags, 0 false alarms, 0 missed gaps. The mock's canned drafts are written to pass, so this says nothing about a real model. A sample is in `evaluation/results/sample-mock-run.json`.
 

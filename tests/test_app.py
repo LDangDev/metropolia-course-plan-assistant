@@ -1,6 +1,8 @@
 """Seam 2: the Flask app through Flask's test client."""
 
 import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -15,9 +17,13 @@ def client():
     return create_app().test_client()
 
 
-def post_form(client, url, fields):
-    """Post a form the way a browser does: text with "\r\n" line endings. Every test that posts text goes through here."""
-    return client.post(url, data={name: value.replace("\n", "\r\n") for name, value in fields.items()})
+def post_as_browser(client, url, fields):
+    """Post a form the way a browser does: the course and plan text with "\r\n" line endings. Every test that posts goes through here."""
+    text_fields = ("course", "plan")
+    return client.post(url, data={
+        name: value.replace("\r\n", "\n").replace("\n", "\r\n") if name in text_fields else value
+        for name, value in fields.items()
+    })
 
 
 def test_input_page_lists_the_checks_with_their_sources(client):
@@ -38,7 +44,7 @@ def test_input_page_carries_the_load_example_data(client):
 
 
 def test_posting_the_example_renders_the_workload_issue(client):
-    response = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN})
+    response = post_as_browser(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN})
     page = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -49,7 +55,7 @@ def test_posting_the_example_renders_the_workload_issue(client):
 
 
 def test_posting_the_example_renders_the_ai_use_issue_first_and_the_passed_checks(client):
-    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_as_browser(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
 
     assert page.index('id="issue-ai-use"') == page.index('id="issue-')
     assert "No AI-use level" in page
@@ -60,7 +66,7 @@ def test_posting_the_example_renders_the_ai_use_issue_first_and_the_passed_check
 
 
 def test_in_mock_mode_the_example_renders_drafts_and_the_mock_label(client):
-    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_as_browser(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
 
     assert "Mock AI: sample drafts" in page
     assert "AI draft" in page
@@ -71,7 +77,7 @@ def test_in_mock_mode_the_example_renders_drafts_and_the_mock_label(client):
 
 
 def test_the_examples_vague_grade_1_is_an_ai_issue_with_reasoning_instead_of_a_source(client):
-    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_as_browser(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
     start = page.index('id="issue-vague-criteria"')
     vague = page[start:page.index("</section>", start)]
 
@@ -85,7 +91,7 @@ def test_the_examples_vague_grade_1_is_an_ai_issue_with_reasoning_instead_of_a_s
 
 
 def test_the_example_renders_the_ai_use_picker_with_four_levels_and_the_recommended_one_selected(client):
-    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_as_browser(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
     ai_use = page[page.index('id="issue-ai-use"'):page.index('id="issue-', page.index('id="issue-ai-use"') + 1)]
 
     assert "Most important" in ai_use
@@ -110,7 +116,7 @@ def test_ai_check_failed_is_shown_with_no_draft():
             return "not json"
 
     client = create_app(BrokenDrafter()).test_client()
-    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_as_browser(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
 
     assert "AI check failed" in page
     assert "Draft re-checked" not in page
@@ -134,7 +140,7 @@ def test_posting_decisions_for_the_example_renders_the_review_with_counts_and_th
         "criteria-discussed": {"action": "seen"},
     }
 
-    response = post_form(client, "/review", {
+    response = post_as_browser(client, "/review", {
         "plan": EXAMPLE_PLAN, "issues": json.dumps(issues), "decisions": json.dumps(decisions),
     })
     page = response.get_data(as_text=True)
@@ -152,7 +158,7 @@ def test_posting_decisions_for_the_example_renders_the_review_with_counts_and_th
 
 
 def test_the_results_page_carries_what_the_review_needs(client):
-    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    page = post_as_browser(client, "/check", {"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
 
     assert 'action="/review"' in page
     assert "Accept draft" in page and "Edit draft" in page and "Reject draft" in page
@@ -162,7 +168,7 @@ def test_the_results_page_carries_what_the_review_needs(client):
 
 @pytest.mark.parametrize("course, plan",[("", EXAMPLE_PLAN), (EXAMPLE_COURSE, "  "), ("", "")])
 def test_an_empty_box_shows_a_clear_message(client, course, plan):
-    response = post_form(client, "/check", {"course": course, "plan": plan})
+    response = post_as_browser(client, "/check", {"course": course, "plan": plan})
     page = response.get_data(as_text=True)
 
     assert response.status_code == 400
@@ -181,14 +187,34 @@ def test_with_a_key_the_app_uses_openai_and_hides_the_mock_label(monkeypatch):
     assert "Mock AI" not in page
 
 
-def test_a_plan_posted_with_crlf_line_endings_gets_its_drafts(client):
-    # Browsers post textarea text with \r\n; a quote spanning two lines must still be found.
+def test_a_quote_spanning_two_lines_of_a_posted_plan_is_found(client):
+    # Every post here carries \r\n like a browser's; this plan's quote crosses a line break, so it only matches if the app normalises.
     plan = EXAMPLE_PLAN.replace("Two weeks of lectures and assignments.", "Two weeks of lectures\nand assignments.")
 
-    page = post_form(client, "/check", {"course": EXAMPLE_COURSE, "plan": plan}).get_data(as_text=True)
+    page = post_as_browser(client, "/check", {"course": EXAMPLE_COURSE, "plan": plan}).get_data(as_text=True)
 
     assert "AI check failed" not in page
     assert "Total workload 135 h" in page
+
+
+def test_a_quote_spanning_two_lines_of_a_posted_plan_is_replaced_in_the_revised_plan(client):
+    plan = EXAMPLE_PLAN.replace("Two weeks of lectures and assignments.", "Two weeks of lectures\nand assignments.")
+    issues = [{
+        "id": "workload", "section": "Student workload", "mode": "replace",
+        "quote": "Two weeks of lectures\nand assignments.", "draft": "Total workload 135 h.",
+    }]
+    decisions = {"workload": {"action": "accept"}}
+
+    page = post_as_browser(client, "/review", {
+        "plan": plan, "issues": json.dumps(issues), "decisions": json.dumps(decisions),
+    }).get_data(as_text=True)
+
+    assert '<mark class="ai">Total workload 135 h.</mark>' in page
+    assert "and assignments." not in page
+
+
+def test_every_post_in_this_file_goes_through_the_browser_helper():
+    assert len(re.findall(r"\.post\(", Path(__file__).read_text())) == 1  # the one inside post_as_browser
 
 
 @pytest.mark.parametrize("issues, decisions", [
@@ -199,7 +225,7 @@ def test_a_plan_posted_with_crlf_line_endings_gets_its_drafts(client):
     ("[]", '{"workload": "accept"}'),
 ])
 def test_malformed_review_data_is_a_clear_400(client, issues, decisions):
-    response = post_form(client, "/review", {"plan": EXAMPLE_PLAN, "issues": issues, "decisions": decisions})
+    response = post_as_browser(client, "/review", {"plan": EXAMPLE_PLAN, "issues": issues, "decisions": decisions})
 
     assert response.status_code == 400
     assert "couldn't be read" in response.get_data(as_text=True)

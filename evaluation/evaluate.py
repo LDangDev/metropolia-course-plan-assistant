@@ -30,7 +30,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from course_plan.drafter import PROMPTS, SYSTEM_PROMPT, MockDrafter, OpenAIDrafter
+from course_plan.drafter import MockDrafter, OpenAIDrafter, messages
 from course_plan.drafts import ATTEMPTS, FAILED
 from course_plan.review import review
 from evaluation.plans import PLANS
@@ -71,8 +71,8 @@ def worst_case(price, plan):
     """The most one plan can cost: every request needs both tries. The mock tells which requests a plan makes."""
     recorder = Recorder(MockDrafter())
     review(plan["course"], plan["plan"], recorder)
-    texts = f"Course description:\n{plan['course']}\n\nImplementation plan:\n{plan['plan']}"
-    input_tokens = sum(len(SYSTEM_PROMPT + PROMPTS[kind] + texts) // CHARS_PER_TOKEN for kind in recorder.kinds)
+    chars = [sum(len(m["content"]) for m in messages(kind, plan["course"], plan["plan"])) for kind in recorder.kinds]
+    input_tokens = sum(n // CHARS_PER_TOKEN for n in chars)
     return cost(price, input_tokens * ATTEMPTS, OUTPUT_TOKENS_PER_ANSWER * len(recorder.kinds) * ATTEMPTS)
 
 

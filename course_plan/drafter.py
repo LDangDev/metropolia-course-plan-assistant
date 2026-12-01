@@ -176,6 +176,16 @@ PROMPTS = {
     ),
 }
 
+
+def messages(kind, course_text, plan_text):
+    """The chat messages the OpenAI drafter sends for one draft. The evaluation's cost estimate counts these."""
+    texts = f"Course description:\n{course_text}\n\nImplementation plan:\n{plan_text}"
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"{PROMPTS[kind]}\n\n{texts}"},
+    ]
+
+
 log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "gpt-5.4-mini"  # chosen by the 1.12.2026 evaluation run (see README); nano is cheaper but deprecated
@@ -195,16 +205,12 @@ class OpenAIDrafter:
         self.usage = []  # one {"kind", "input_tokens", "output_tokens"} per call, for the evaluation's cost
 
     def draft(self, kind, course_text, plan_text):
-        texts = f"Course description:\n{course_text}\n\nImplementation plan:\n{plan_text}"
         start = time.monotonic()
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
                 response_format={"type": "json_object"},
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": f"{PROMPTS[kind]}\n\n{texts}"},
-                ],
+                messages=messages(kind, course_text, plan_text),
             )
         except self.api_error as error:
             # The type and HTTP status only: OpenAI's message for a wrong key quotes part of the key.

@@ -59,3 +59,27 @@ def test_mock_command_prints_the_estimate_and_writes_a_results_file(tmp_path, ca
     assert path.parent == tmp_path
     assert run["models"]["mock"]["plans_run"] == 12
     assert capsys.readouterr().out.startswith("Worst-case cost estimate")
+
+
+def test_the_cost_estimate_counts_exactly_the_text_the_openai_drafter_sends(monkeypatch):
+    import evaluation.evaluate as evaluation
+    from course_plan.drafter import OpenAIDrafter
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-a-real-key")
+    sent = []
+
+    class Completions:
+        def create(self, messages, **kwargs):
+            sent.append(sum(len(m["content"]) for m in messages))
+            message = type("Message", (), {"content": json.dumps({"vague": False})})()
+            choice = type("Choice", (), {"message": message, "finish_reason": "stop"})()
+            return type("Response", (), {"usage": None, "choices": [choice]})()
+
+    drafter = OpenAIDrafter()
+    drafter.client = type("Client", (), {"chat": type("Chat", (), {"completions": Completions()})()})()
+    plan = PLANS[0]  # clean: one request, the vague-criteria judgement
+    evaluation.review(plan["course"], plan["plan"], drafter)
+    monkeypatch.setattr(evaluation, "CHARS_PER_TOKEN", 1)  # count characters, so any drift shows
+
+    # $1 per input token, nothing for output: the estimate in dollars is its input tokens.
+    assert evaluation.worst_case((1_000_000, 0), plan) == sum(sent) * evaluation.ATTEMPTS

@@ -3,11 +3,15 @@
 Run:  python app.py   then open http://127.0.0.1:5001  (5000 is often taken by macOS AirPlay)
 """
 
-from flask import Flask, render_template, request
+import json
+from collections import Counter
+
+from flask import Flask, abort, render_template, request
 
 from course_plan.drafter import choose_drafter
 from course_plan.example import EXAMPLE_COURSE, EXAMPLE_PLAN
 from course_plan.review import review
+from course_plan.revise import apply
 from course_plan.rules import CHECKS
 
 SEVERITY_LABELS = {"must": "Must fix", "should": "Should fix", "suggestion": "Suggestion"}
@@ -44,7 +48,19 @@ def create_app(drafter=None):
             error = "Paste both the course description and the implementation plan, then check again."
             return input_page(course, plan, error), 400
         result = review(course, plan, drafter)
-        return render_template("results.html", result=result, severity_labels=SEVERITY_LABELS)
+        return render_template("results.html", result=result, plan=plan, severity_labels=SEVERITY_LABELS)
+
+    @app.post("/review")
+    def review_plan():
+        """The page sends the plan, the issues and the decisions; nothing is kept on the server."""
+        plan = request.form.get("plan", "").replace("\r\n", "\n")  # browsers send form newlines as CRLF
+        try:
+            issues = json.loads(request.form.get("issues", "[]"))
+            decisions = json.loads(request.form.get("decisions", "{}"))
+        except ValueError:
+            abort(400)
+        counts = Counter(decision.get("action") for decision in decisions.values())
+        return render_template("review.html", revised=apply(plan, issues, decisions), counts=counts, total=len(issues))
 
     return app
 

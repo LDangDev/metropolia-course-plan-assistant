@@ -1,0 +1,46 @@
+"""Course Plan Assistant: the web layer (test seam 2).
+
+Run:  python app.py   then open http://127.0.0.1:5001  (5000 is often taken by macOS AirPlay)
+"""
+
+from flask import Flask, render_template, request
+
+from course_plan.example import EXAMPLE_COURSE, EXAMPLE_PLAN
+from course_plan.review import review
+from course_plan.rules import CHECKS
+
+SEVERITY_LABELS = {"must": "Must fix", "should": "Should fix", "suggestion": "Suggestion"}
+
+
+def create_app():
+    app = Flask(__name__)
+
+    def input_page(course="", plan="", error=None):
+        return render_template(
+            "input.html",
+            checks=CHECKS,
+            course=course,
+            plan=plan,
+            error=error,
+            example_course=EXAMPLE_COURSE,
+            example_plan=EXAMPLE_PLAN,
+        )
+
+    @app.get("/")
+    def index():
+        return input_page()
+
+    @app.post("/check")
+    def check():
+        course, plan = request.form.get("course", ""), request.form.get("plan", "")
+        if not course.strip() or not plan.strip():
+            error = "Paste both the course description and the implementation plan, then check again."
+            return input_page(course, plan, error), 400
+        result = review(course, plan)
+        return render_template("results.html", result=result, severity_labels=SEVERITY_LABELS)
+
+    return app
+
+
+if __name__ == "__main__":
+    create_app().run(debug=True, port=5001)

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Check results · Course Plan Assistant{% endblock %}
+{% block appbar_right %}<a class="appbar-link" href="{{ url_for('index') }}">Check another plan</a>{% endblock %}
+{% block body %}
+{# Layout C: the issue menu on the left, one issue in the content area. The content comes first in
+   the markup so that on narrow screens the menu stacks under it. #}
+{% set issues = result.issues %}
+<div class="shell shell-results">
+  <main class="card content" id="content">
+    {% for issue in issues %}
+    <section class="issue" id="issue-{{ issue.id }}" {% if not loop.first %}hidden{% endif %}>
+      <p class="eyebrow">Issue {{ loop.index }} of {{ issues|length }}</p>
+      <h1>{{ issue.title }}</h1>
+      <hr>
+      <p class="lead">{{ issue.why }}</p>
+      <dl class="facts">
+        <div><dt>Severity</dt><dd><span class="sev sev-{{ issue.severity }}">{{ severity_labels[issue.severity] }}</span></dd></div>
+        <div><dt>Found by</dt><dd><span class="origin origin-{{ issue.origin }}">{{ "Rule" if issue.origin == "rule" else "AI" }}</span></dd></div>
+        {% if issue.source %}
+        <div><dt>Source</dt><dd><a class="source" href="{{ issue.source.url }}">{{ issue.source.label }}</a></dd></div>
+        {% endif %}
+      </dl>
+      <h2>Current text</h2>
+      <p class="current">{{ issue.quote or "This section is missing from the plan." }}</p>
+    </section>
+    {% else %}
+    <section class="issue">
+      <h1>No issues found</h1>
+      <hr>
+      <p class="lead">The plan passed every check.</p>
+    </section>
+    {% endfor %}
+  </main>
+  <nav class="card side" aria-labelledby="menu-h">
+    <h2 id="menu-h">Issues</h2>
+    <p class="hint">{{ issues|length }} found</p>
+    <ul class="menu">
+      {% for issue in issues %}
+      <li><button type="button" class="menu-item" data-issue="issue-{{ issue.id }}" {% if loop.first %}aria-current="true"{% endif %}>{{ issue.title }}<span class="hint">{{ severity_labels[issue.severity] }}</span></button></li>
+      {% endfor %}
+    </ul>
+    {% if result.passed %}
+    <h2>Passed checks</h2>
+    <ul class="rows">
+      {% for check in result.passed %}
+      <li>{{ check.label }}<a class="source" href="{{ check.source.url }}">{{ check.source.label }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </nav>
+</div>
+<script>
+  // Show one issue at a time; the menu switches which one.
+  document.querySelectorAll(".menu-item").forEach(function (item) {
+    item.addEventListener("click", function () {
+      document.querySelectorAll(".issue").forEach(function (section) {
+        section.hidden = section.id !== item.dataset.issue;
+      });
+      document.querySelectorAll(".menu-item").forEach(function (other) {
+        other.toggleAttribute("aria-current", other === item);
+      });
+    });
+  });
+</script>
+{% endblock %}

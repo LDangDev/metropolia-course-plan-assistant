@@ -1,0 +1,103 @@
+/* Study Guide theme (opinto-opas.metropolia.fi). Only the spec's values; no invented shades. */
+:root {
+  --page: #e5e4e7;
+  --area: #fff;
+  --surface: #f5f5f5;
+  --line: #dee2e6;
+  --line-2: #e5e5e5;
+  --ink: #000;
+  --link: #34d;
+  --primary: #bd462a;
+  --orange: #ff5000;
+  --teal: #d2f2f0;
+  --peach: #f2dad4;
+  --green: #228b22;
+  --radius: 5px;
+  --radius-btn: 6px;
+  --heading: "Roboto Slab", serif;
+  --body: Roboto, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 16px/24px var(--body); color: var(--ink); background: var(--page); }
+a { color: var(--link); }
+h1, h2, h3 { font-family: var(--heading); font-weight: 400; margin: 0; }
+h1 { font-size: 2.2rem; line-height: 1.2; }
+h2 { font-size: 1.4rem; line-height: 1.3; }
+h3 { font-size: 1.2rem; line-height: 1.3; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* app bar */
+.appbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px max(16px, calc((100vw - 1136px) / 2)); background: var(--area); }
+.brand { font: 400 1.25rem/1 var(--heading); color: var(--ink); text-decoration: none; }
+
+/* page shell: white areas on the grey page */
+.shell { max-width: 1136px; margin: 8px auto 32px; padding: 0 8px; display: grid; gap: 8px; align-items: start; }
+.shell-input { grid-template-columns: minmax(0, 1fr) 360px; }
+.shell-results { grid-template-columns: 296px minmax(0, 1fr); grid-template-areas: "side content"; }
+.shell-results .content { grid-area: content; }
+.shell-results .side { grid-area: side; }
+.card { background: var(--area); border-radius: var(--radius); padding: 24px 32px; min-width: 0; }
+.side { padding: 20px 16px; }
+.lead { max-width: 62ch; margin: 0 0 16px; }
+.hint { display: block; font-size: 14px; }
+
+/* buttons: Bootstrap 5.3 .btn */
+.btn { display: inline-block; padding: 6px 12px; font: 400 16px/1.5 var(--body); color: var(--ink); background: var(--area); border: 1px solid var(--line); border-radius: var(--radius-btn); cursor: pointer; transition: transform 120ms, background-color 120ms, color 120ms; }
+.btn:hover { background: var(--line-2); border-color: var(--line-2); color: var(--ink); transform: translateY(-1px); }
+.btn:active { transform: scale(.985); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* input page */
+.field { display: grid; gap: 4px; margin-bottom: 20px; }
+.field label { font-weight: 500; }
+textarea { width: 100%; resize: vertical; font: 16px/1.5 var(--body); color: var(--ink); padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-btn); background: var(--area); }
+textarea:hover, textarea:focus { border-color: var(--orange); outline: none; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions .hint { margin-left: 8px; }
+.error { background: var(--peach); border-left: 4px solid var(--primary); border-radius: var(--radius); padding: 8px 12px; }
+
+/* lists with orange chevrons, as in the Study Guide's menus */
+.rows, .menu { list-style: none; margin: 12px 0 20px; padding: 0; border-top: 1px solid var(--line); }
+.rows li { padding: 10px 0 10px 18px; border-bottom: 1px solid var(--line); position: relative; }
+.rows li::before { content: "›"; color: var(--orange); font-weight: 700; position: absolute; left: 4px; }
+.source { display: block; font-size: 14px; }
+.source::before { content: "§ "; color: var(--ink); }
+
+/* results: issue menu */
+.menu-item { width: 100%; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--surface); border-radius: var(--radius); padding: 10px 8px 10px 22px; cursor: pointer; position: relative; }
+.menu-item:hover { background: var(--surface); }
+.menu-item[aria-current] { font-weight: 500; }
+.menu-item[aria-current]::before { content: "›"; color: var(--orange); font-weight: 700; position: absolute; left: 8px; }
+.menu-item .hint { font-weight: 400; }
+
+/* results: one issue */
+.issue:not([hidden]) { animation: fade-in 200ms ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.eyebrow { font-size: 14px; margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 24px; padding: 12px 16px; background: var(--surface); border-radius: var(--radius); }
+.facts dt { font-size: 14px; }
+.facts dd { margin: 0; }
+.sev, .origin { display: inline-block; font-size: 14px; font-weight: 500; padding: 0 8px; border-radius: var(--radius); }
+.sev-must { background: var(--peach); border: 1px solid var(--primary); }
+.sev-should { background: var(--peach); border: 1px solid var(--orange); }
+.sev-suggestion { background: var(--area); border: 1px solid var(--line); }
+.origin-rule { background: var(--area); border: 1px solid var(--ink); }
+.origin-ai { background: var(--teal); border: 1px solid var(--teal); }
+.current { white-space: pre-line; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; margin: 8px 0 0; }
+
+@media (max-width: 960px) {
+  .shell-input, .shell-results { grid-template-columns: 1fr; grid-template-areas: "content" "side"; }
+}
+@media (max-width: 560px) {
+  .card { padding: 20px 16px; }
+  h1 { font-size: 1.75rem; }
+  .actions .btn { flex: 1 1 100%; }
+  .actions .hint { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .btn:hover, .btn:active { transform: none; }
+}

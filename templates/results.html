@@ -10,7 +10,7 @@
     {% for issue in issues %}
     <section class="issue" id="issue-{{ issue.id }}" {% if not loop.first %}hidden{% endif %}>
       <p class="eyebrow">Issue {{ loop.index }} of {{ issues|length }}{% if issue.id == "ai-use" %} <span class="most">Most important</span>{% endif %}</p>
-      <h1>{{ issue.title }}</h1>
+      <h1 tabindex="-1">{{ issue.title }}</h1>
       <hr>
       <p class="lead">{{ issue.why }}</p>
       <dl class="facts">
@@ -32,6 +32,7 @@
         <div>
           <h2>AI draft</h2>
           <p class="draft"{% if issue.level %} data-level="{{ issue.level }}"{% endif %}>{{ issue.draft }}</p>
+          <textarea class="draft-edit" rows="6" aria-label="Edit the AI draft"></textarea>
           <p class="check">{{ issue.check }}</p>
         </div>
         {% elif issue.check %}
@@ -39,6 +40,17 @@
           <h2>AI draft</h2>
           <p class="error">{{ issue.check }}</p>
         </div>
+        {% endif %}
+      </div>
+      {# The decision bar. Issues with no draft (flags, or an AI check that failed) can only be marked as seen. #}
+      <div class="decide">
+        <p class="status" aria-live="polite">Not decided yet</p>
+        {% if issue.draft %}
+        <button type="button" class="btn" data-action="reject">Reject draft</button>
+        <button type="button" class="btn" data-action="edit">Edit draft</button>
+        <button type="button" class="btn btn-primary" data-action="accept">Accept draft</button>
+        {% else %}
+        <button type="button" class="btn btn-primary" data-action="seen">Mark as seen</button>
         {% endif %}
       </div>
     </section>
@@ -52,12 +64,20 @@
   </main>
   <nav class="card side" aria-labelledby="menu-h">
     <h2 id="menu-h">Issues</h2>
-    <p class="hint">{{ issues|length }} found</p>
+    <p class="hint" aria-live="polite"><span id="decided">0</span> of {{ issues|length }} decided</p>
     <ul class="menu">
       {% for issue in issues %}
-      <li><button type="button" class="menu-item" data-issue="issue-{{ issue.id }}" {% if loop.first %}aria-current="true"{% endif %}>{{ issue.title }}<span class="hint">{{ severity_labels[issue.severity] }}</span></button></li>
+      <li><button type="button" class="menu-item" data-issue="issue-{{ issue.id }}" {% if loop.first %}aria-current="true"{% endif %}>{{ issue.title }}<span class="hint">{{ severity_labels[issue.severity] }}<span class="decision"></span></span></button></li>
       {% endfor %}
     </ul>
+    {# The decisions live in the browser until here: the form sends the plan, the issues and the decisions. #}
+    <form method="post" action="{{ url_for('review_plan') }}" id="review-form">
+      <input type="hidden" name="plan" value="{{ plan }}">
+      <input type="hidden" name="issues" value="{{ issues|tojson|forceescape }}">
+      <input type="hidden" name="decisions" value="{}">
+      <button type="submit" class="btn btn-primary">Review revised plan</button>
+      <span class="hint">Undecided drafts are left out.</span>
+    </form>
     {% if result.passed %}
     <h2>Passed checks</h2>
     <ul class="rows">
@@ -69,16 +89,63 @@
   </nav>
 </div>
 <script>
+  var menuItems = Array.from(document.querySelectorAll(".menu-item"));
+  var decisions = {};  // issue id -> {action, text}; sent to /review by the form
+  var STATUS = {accept: "Accepted", edit: "Edited and accepted", reject: "Rejected", seen: "Seen"};
+
   // Show one issue at a time; the menu switches which one.
-  document.querySelectorAll(".menu-item").forEach(function (item) {
-    item.addEventListener("click", function () {
-      document.querySelectorAll(".issue").forEach(function (section) {
-        section.hidden = section.id !== item.dataset.issue;
-      });
-      document.querySelectorAll(".menu-item").forEach(function (other) {
-        other.toggleAttribute("aria-current", other === item);
-      });
+  function show(sectionId, moveFocus) {
+    document.querySelectorAll(".issue").forEach(function (section) {
+      section.hidden = section.id !== sectionId;
     });
+    menuItems.forEach(function (item) {
+      item.toggleAttribute("aria-current", item.dataset.issue === sectionId);
+    });
+    if (moveFocus) document.querySelector("#" + sectionId + " h1").focus();
+  }
+  menuItems.forEach(function (item) {
+    item.addEventListener("click", function () { show(item.dataset.issue, false); });
+  });
+
+  // The draft the page shows right now (for the AI-use issue: the selected level's statement).
+  function shownDraft(section) {
+    return Array.from(section.querySelectorAll(".draft")).find(function (el) {
+      return !el.closest("[hidden]");
+    });
+  }
+
+  function decide(section, action) {
+    var shown = shownDraft(section);
+    var editBox = section.querySelector(".draft-edit");
+    var text = shown ? shown.textContent : "";
+    if (action === "edit") {  // open the edit box; Accept draft then saves what the teacher wrote
+      if (!section.classList.contains("is-editing")) editBox.value = text;
+      section.classList.add("is-editing");
+      editBox.focus();
+      return;
+    }
+    if (action === "accept" && section.classList.contains("is-editing") && editBox.value.trim() !== text.trim()) {
+      action = "edit";
+      text = editBox.value;
+    }
+    if (action !== "edit" && editBox) section.classList.remove("is-editing");
+    var id = section.id.replace(/^issue-/, "");
+    decisions[id] = {action: action, text: text};
+    section.querySelector(".status").textContent = STATUS[action];
+    menuItems.find(function (item) { return item.dataset.issue === section.id; })
+      .querySelector(".decision").textContent = " · " + STATUS[action];
+    document.getElementById("decided").textContent = Object.keys(decisions).length;
+    // Move on to the next issue that has no decision yet (if any).
+    var next = menuItems.find(function (item) { return !decisions[item.dataset.issue.replace(/^issue-/, "")]; });
+    if (next) show(next.dataset.issue, true);
+    else document.querySelector("#review-form button").focus();
+  }
+  document.querySelectorAll(".decide .btn").forEach(function (button) {
+    button.addEventListener("click", function () { decide(button.closest(".issue"), button.dataset.action); });
+  });
+
+  document.getElementById("review-form").addEventListener("submit", function (event) {
+    event.target.elements.decisions.value = JSON.stringify(decisions);
   });
 </script>
 {% endblock %}

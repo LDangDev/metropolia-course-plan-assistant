@@ -6,7 +6,7 @@ Run:  python app.py   then open http://127.0.0.1:5001  (5000 is often taken by m
 import json
 from collections import Counter
 
-from flask import Flask, abort, render_template, request
+from flask import Flask, render_template, request
 
 from course_plan.drafter import choose_drafter
 from course_plan.example import EXAMPLE_COURSE, EXAMPLE_PLAN
@@ -15,6 +15,21 @@ from course_plan.revise import apply
 from course_plan.rules import AI_LEVEL_HINTS, AI_LEVELS, CHECKS
 
 SEVERITY_LABELS = {"must": "Must fix", "should": "Should fix", "suggestion": "Suggestion"}
+
+
+def posted_text(field):
+    """A form field with "\n" line endings: browsers post textarea text with "\r\n", and quotes are matched verbatim."""
+    return request.form.get(field, "").replace("\r\n", "\n")
+
+
+def well_formed(issues, decisions):
+    """The shape /review needs: a list of issues with id, section and mode, and {issue id: {decision}}."""
+    return (
+        isinstance(issues, list)
+        and all(isinstance(issue, dict) and {"id", "section", "mode"} <= issue.keys() for issue in issues)
+        and isinstance(decisions, dict)
+        and all(isinstance(decision, dict) for decision in decisions.values())
+    )
 
 
 def create_app(drafter=None):
@@ -44,7 +59,7 @@ def create_app(drafter=None):
 
     @app.post("/check")
     def check():
-        course, plan = request.form.get("course", ""), request.form.get("plan", "")
+        course, plan = posted_text("course"), posted_text("plan")
         if not course.strip() or not plan.strip():
             error = "Paste both the course description and the implementation plan, then check again."
             return input_page(course, plan, error), 400
@@ -54,12 +69,14 @@ def create_app(drafter=None):
     @app.post("/review")
     def review_plan():
         """The page sends the plan, the issues and the decisions; nothing is kept on the server."""
-        plan = request.form.get("plan", "").replace("\r\n", "\n")  # browsers send form newlines as CRLF
+        plan = posted_text("plan")
         try:
             issues = json.loads(request.form.get("issues", "[]"))
             decisions = json.loads(request.form.get("decisions", "{}"))
         except ValueError:
-            abort(400)
+            issues = decisions = None
+        if not well_formed(issues, decisions):
+            return "The review data couldn't be read. Go back to the results page and try again.", 400
         counts = Counter(decision.get("action") for decision in decisions.values())
         return render_template("review.html", revised=apply(plan, issues, decisions), counts=counts, total=len(issues))
 

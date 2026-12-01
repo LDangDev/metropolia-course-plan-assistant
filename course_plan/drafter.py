@@ -17,7 +17,7 @@ import json
 import os
 
 from course_plan.parser import parse_course, parse_plan
-from course_plan.rules import GRADE_SECTIONS, HOURS_PER_CREDIT
+from course_plan.rules import GRADE_SECTIONS, HOURS_PER_CREDIT, grade_of
 
 # Share of the total hours per activity in the mock workload draft.
 WORKLOAD_SHARES = [("lectures", 0.10), ("lab sessions", 0.20), ("weekly assignments", 0.30), ("final project", 0.33)]
@@ -26,6 +26,8 @@ WORKLOAD_SHARES = [("lectures", 0.10), ("lab sessions", 0.20), ("weekly assignme
 def mock_workload(course_text, plan_text):
     plan = parse_plan(plan_text)
     credits = parse_course(course_text)["credits"] or plan["credits"]
+    if not credits:
+        return {"quote": "", "draft": None}  # no credits to size the hours from: the teacher writes this one
     total = round(credits * HOURS_PER_CREDIT)
     parts = [(name, round(total * share)) for name, share in WORKLOAD_SHARES]
     parts.append(("exam and revision", total - sum(hours for _, hours in parts)))
@@ -65,7 +67,7 @@ def criteria_from_outcomes(grade, plan):
 
 def mock_grade_criteria(course_text, plan_text):
     plan = parse_plan(plan_text)
-    missing = [heading[-2] for heading in GRADE_SECTIONS if heading not in plan["sections"]]  # "... good (3)" -> "3"
+    missing = [grade_of(heading) for heading in GRADE_SECTIONS if heading not in plan["sections"]]
     return {"quote": "", "criteria": {grade: criteria_from_outcomes(grade, plan) for grade in missing}}
 
 
@@ -73,7 +75,7 @@ def mock_vague_criteria(course_text, plan_text):
     """The mock's stand-in for the AI's judgement: criteria under 8 words are vague."""
     plan = parse_plan(plan_text)
     for heading in GRADE_SECTIONS:
-        grade, text = heading[-2], plan["sections"].get(heading, "")
+        grade, text = grade_of(heading), plan["sections"].get(heading, "")
         if text and len(text.split()) < 8:
             return {
                 "vague": True,
@@ -115,7 +117,6 @@ class MockDrafter:
         "weightings": mock_weightings,
         "grade-criteria": mock_grade_criteria,
         "ai-use": mock_ai_use,
-        "grade-criteria": mock_grade_criteria,
         "vague-criteria": mock_vague_criteria,
     }
 

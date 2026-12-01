@@ -56,22 +56,24 @@ def check_workload(course, plan):
         "quote": text,
         "source": SOURCES["study_13"],
     }
-    if credits is None:
-        return None  # no credits anywhere, so nothing to compare the hours against
-    expected = credits * HOURS_PER_CREDIT
-    course_size = f"A {credits:g} cr course is {credits:g} × {HOURS_PER_CREDIT} = {expected:g} hours of student work."
+    course_size = ""  # stays empty when there are no credits anywhere
+    if credits:
+        expected = credits * HOURS_PER_CREDIT
+        course_size = f"A {credits:g} cr course is {credits:g} × {HOURS_PER_CREDIT} = {expected:g} hours of student work. "
     if hours is None:
         return issue | {
             "severity": "must",
             "title": "Workload has no hours",
-            "why": f"{course_size} The plan gives no hours, so students can't plan their time.",
+            "why": f"{course_size}The plan gives no hours, so students can't plan their time.",
         }
+    if not credits:
+        return None  # hours are stated, but there is nothing to compare them against
     if abs(hours - expected) > TOLERANCE * expected:
         low, high = round(expected * (1 - TOLERANCE)), round(expected * (1 + TOLERANCE))
         return issue | {
             "severity": "should",
             "title": "Workload doesn't match the credits",
-            "why": f"{course_size} The plan states {hours} h, outside the accepted {low}–{high} h (± 15%).",
+            "why": f"{course_size}The plan states {hours} h, outside the accepted {low}–{high} h (± 15%).",
         }
     return None
 
@@ -111,6 +113,11 @@ GRADE_SECTIONS = [
 APPROVED_FAILED = "Assessment criteria, approved/failed"
 
 
+def grade_of(heading):
+    """The grade in a grade-criteria heading: "Assessment criteria, good (3)" -> "3"."""
+    return heading[-2]
+
+
 def check_grade_criteria(course, plan):
     sections = plan["sections"]
     approved_failed = sections.get(APPROVED_FAILED, "")
@@ -119,7 +126,7 @@ def check_grade_criteria(course, plan):
     missing = [h for h in GRADE_SECTIONS if h not in sections]
     if not missing:
         return None
-    grades = ", ".join(h[-2] for h in missing)  # "Assessment criteria, good (3)" -> "3"
+    grades = ", ".join(grade_of(h) for h in missing)
     return {
         "id": "grade-criteria",
         "severity": "must",
@@ -143,8 +150,13 @@ def sentences(text):
 
 
 def weightings(text):
-    """The weighting percentages in an assessment text, leaving out passing thresholds ("To pass, at least 50%")."""
-    return [int(n) for s in sentences(text) if not THRESHOLD_WORDS.search(s) for n in PERCENT.findall(s)]
+    """The weighting percentages in an assessment text, leaving out passing thresholds ("To pass, at least 50%"):
+    in each sentence, only the percentages before a threshold word count ("Exam 40%, project 60%, both must be passed")."""
+    found = []
+    for sentence in sentences(text):
+        threshold = THRESHOLD_WORDS.search(sentence)
+        found += [int(n) for n in PERCENT.findall(sentence[: threshold.start()] if threshold else sentence)]
+    return found
 
 
 def check_weightings(course, plan):
@@ -203,7 +215,7 @@ def ai_levels(text):
             found.add("not_allowed")
         elif "must be reported" in lower:
             found.add("report")
-        elif "required" in lower:
+        elif "required" in lower and "not required" not in lower:  # "AI is not required" names no level
             found.add("required")
         elif "allowed" in lower:
             found.add("free")

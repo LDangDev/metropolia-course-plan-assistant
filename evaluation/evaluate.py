@@ -166,7 +166,7 @@ def main(argv=None, results_dir=RESULTS_DIR):
     for model in models:
         drafter = MockDrafter() if model == "mock" else OpenAIDrafter(model)
         results[model] = evaluate(drafter, PRICES[model], args.cap, spent)
-        spent += results[model]["cost_usd"]
+        spent += sum(row["cost_usd"] for row in results[model]["plans"])  # unrounded, for the cap
         print_summary(model, results[model])
 
     results_dir.mkdir(parents=True, exist_ok=True)

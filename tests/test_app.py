@@ -174,3 +174,29 @@ def test_with_a_key_the_app_uses_openai_and_hides_the_mock_label(monkeypatch):
     page = create_app().test_client().get("/").get_data(as_text=True)
 
     assert "Mock AI" not in page
+
+
+def test_a_plan_posted_with_crlf_line_endings_gets_its_drafts(client):
+    # Browsers post textarea text with \r\n; a quote spanning two lines must still be found.
+    plan = EXAMPLE_PLAN.replace("Two weeks of lectures and assignments.", "Two weeks of lectures\nand assignments.")
+
+    page = client.post("/check", data={
+        "course": EXAMPLE_COURSE.replace("\n", "\r\n"), "plan": plan.replace("\n", "\r\n"),
+    }).get_data(as_text=True)
+
+    assert "AI check failed" not in page
+    assert "Total workload 135 h" in page
+
+
+@pytest.mark.parametrize("issues, decisions", [
+    ("[]", "not json"),
+    ("[]", "[]"),
+    ('[{"id": "workload"}]', '{"workload": {"action": "accept", "text": "x"}}'),
+    ('{"id": "workload"}', "{}"),
+    ("[]", '{"workload": "accept"}'),
+])
+def test_malformed_review_data_is_a_clear_400(client, issues, decisions):
+    response = client.post("/review", data={"plan": EXAMPLE_PLAN, "issues": issues, "decisions": decisions})
+
+    assert response.status_code == 400
+    assert "couldn't be read" in response.get_data(as_text=True)

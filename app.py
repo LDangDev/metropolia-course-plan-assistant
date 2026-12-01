@@ -1,10 +1,11 @@
 """Course Plan Assistant: the web layer (test seam 2).
 
-Run:  python app.py   then open http://127.0.0.1:5001  (5000 is often taken by macOS AirPlay)
+Run:  python app.py   then open http://127.0.0.1:5001  (5000 is often taken by macOS AirPlay; set PORT to use another)
 """
 
 import json
 import logging
+import os
 from collections import Counter
 
 from dotenv import load_dotenv
@@ -88,4 +89,4 @@ def create_app(drafter=None):
 if __name__ == "__main__":
     load_dotenv()  # read .env only when run by hand, so tests never see a real key
     logging.basicConfig(level=logging.INFO, format="%(message)s")  # OpenAI calls and draft checks in the terminal
-    create_app().run(debug=True, port=5001)
+    create_app().run(debug=True, port=int(os.environ.get("PORT", 5001)))

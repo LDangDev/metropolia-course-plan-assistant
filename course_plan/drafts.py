@@ -28,6 +28,7 @@ from course_plan.rules import (
     check_grade_criteria,
     check_weightings,
     check_workload,
+    credits_of,
     sentences,
     stated_hours,
     weightings,
@@ -49,7 +50,7 @@ def validate_workload(answer, course, plan, plan_text, issue):
     draft = answer.get("draft")
     if not isinstance(draft, str) or check_workload(course, with_draft(plan_text, issue, draft)):
         return None
-    credits = course["credits"] or plan["credits"]
+    credits = credits_of(course, plan)
     within = f", within {credits * HOURS_PER_CREDIT:g} h ± 15%" if credits else ""
     return {"draft": draft, "check": f"Draft re-checked: {stated_hours(draft)} h{within} ✓"}
 

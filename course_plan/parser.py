@@ -36,12 +36,17 @@ COURSE_HEADINGS = ["Credits", "Objective", "Content"]
 CREDITS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:cr|credits?|op)\b", re.IGNORECASE)
 
 
+def heading_of(line, headings):
+    """The heading in `headings` that `line` equals, ignoring case and surrounding whitespace, or None."""
+    key = line.strip().lower()
+    return next((h for h in headings if h.lower() == key), None)
+
+
 def split_sections(text, headings):
     """Return (header, sections): the text before the first heading, and {heading: text}."""
-    by_key = {h.lower(): h for h in headings}
     header, sections, current = [], {}, None
     for line in text.splitlines():
-        heading = by_key.get(line.strip().lower())
+        heading = heading_of(line, headings)
         if heading:
             current = heading
             sections[current] = []

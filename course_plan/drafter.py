@@ -19,7 +19,7 @@ import os
 import time
 
 from course_plan.parser import ASSESSMENT, GRADE_HEADINGS, LEARNING_OUTCOMES, WORKLOAD, parse_course, parse_plan
-from course_plan.rules import HOURS_PER_CREDIT, sentences, weightings
+from course_plan.rules import HOURS_PER_CREDIT, credits_of, sentences, weightings
 
 # Share of the total hours per activity in the mock workload draft.
 WORKLOAD_SHARES = [("lectures", 0.10), ("lab sessions", 0.20), ("weekly assignments", 0.30), ("final project", 0.33)]
@@ -27,7 +27,7 @@ WORKLOAD_SHARES = [("lectures", 0.10), ("lab sessions", 0.20), ("weekly assignme
 
 def mock_workload(course_text, plan_text):
     plan = parse_plan(plan_text)
-    credits = parse_course(course_text)["credits"] or plan["credits"]
+    credits = credits_of(parse_course(course_text), plan)
     if not credits:
         return {"quote": "", "draft": None}  # no credits to size the hours from: the teacher writes this one
     total = round(credits * HOURS_PER_CREDIT)

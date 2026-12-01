@@ -45,6 +45,11 @@ HOURS = re.compile(r"(\d+)\s*(?:h|hours?|hrs?)\b", re.IGNORECASE)
 TOTAL_HOURS = re.compile(r"total\D*?(\d+)\s*(?:h|hours?|hrs?)\b", re.IGNORECASE)
 
 
+def credits_of(course, plan):
+    """The course's credits: the course description's, else the plan header's (None if neither gives any)."""
+    return course["credits"] or plan["credits"]
+
+
 def stated_hours(text):
     """Hours stated in a workload text: the total if one is given, else the sum of all hour figures."""
     total = TOTAL_HOURS.search(text)
@@ -55,7 +60,7 @@ def stated_hours(text):
 
 
 def check_workload(course, plan):
-    credits = course["credits"] or plan["credits"]
+    credits = credits_of(course, plan)
     text = plan["sections"].get(WORKLOAD, "")
     hours = stated_hours(text)
     issue = {

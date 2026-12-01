@@ -4,6 +4,8 @@ This file gives guidance to Claude Code when working in this repository.
 
 ## Working rules
 
+Before committing, branching, opening or merging a PR, or making any live OpenAI call, read [`CONTRIBUTING.md`](CONTRIBUTING.md) and follow it.
+
 Before writing, reviewing or refactoring code, invoke the `andrej-karpathy-skills:karpathy-guidelines` skill and follow it: keep changes small and surgical, don't overcomplicate, state assumptions, and define how each change will be verified. Where it clashes with this file or a decision recorded in `docs/adr/`, those win.
 
 ## Agent skills

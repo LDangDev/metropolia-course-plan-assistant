@@ -15,6 +15,7 @@ issue id. The drafters then need an answer for that kind.
 """
 
 import json
+import logging
 
 from course_plan.parser import parse_plan
 from course_plan.revise import apply
@@ -33,6 +34,8 @@ from course_plan.rules import (
     stated_hours,
     weightings,
 )
+
+log = logging.getLogger(__name__)
 
 ATTEMPTS = 2  # the first try and one retry
 FAILED = "AI check failed: the AI's draft didn't pass the rules twice, so no draft is shown. Please write this part yourself."
@@ -110,6 +113,12 @@ VALIDATORS = {
 }
 
 
+def rejected(kind, reason):
+    """Log why one drafter answer failed validation, and return None (a failed answer)."""
+    log.warning("draft   %-15s rejected: %s", kind, reason)
+    return None
+
+
 def json_object(raw):
     """The drafter's answer as a dict, or None when it isn't a JSON object."""
     try:
@@ -123,14 +132,16 @@ def check_answer(raw, issue, course, plan, plan_text):
     """The issue fields from one drafter answer, or None when the answer fails validation."""
     answer = json_object(raw)
     if answer is None:
-        return None
+        return rejected(issue["id"], "not a JSON object")
     quote = answer.get("quote", "")
     if not isinstance(quote, str) or quote not in plan_text:
-        return None
+        return rejected(issue["id"], "quote not found in the plan")
     if quote:
         issue = issue | {"quote": quote}  # the drafter named the exact passage its draft replaces
     fields = VALIDATORS[issue["id"]](answer, course, plan, plan_text, issue)
-    return fields and {"quote": issue["quote"]} | fields
+    if not fields:
+        return rejected(issue["id"], "the draft failed the rule re-check")
+    return {"quote": issue["quote"]} | fields
 
 
 def check_vague_answer(raw, course, plan, plan_text):
@@ -138,19 +149,21 @@ def check_vague_answer(raw, course, plan, plan_text):
     or None when the answer fails validation."""
     answer = json_object(raw)
     if answer is None or not isinstance(answer.get("vague"), bool):
-        return None
+        return rejected("vague-criteria", "not a JSON object with true/false \"vague\"")
     if not answer["vague"]:
         return {}
     quote, reasoning, draft = answer.get("quote"), answer.get("reasoning"), answer.get("draft")
-    if not all(isinstance(x, str) and x.strip() for x in (quote, reasoning, draft)) or quote not in plan_text:
-        return None
+    if not all(isinstance(x, str) and x.strip() for x in (quote, reasoning, draft)):
+        return rejected("vague-criteria", "quote, reasoning or draft is missing")
+    if quote not in plan_text:
+        return rejected("vague-criteria", "quote not found in the plan")
     # The quote must come from one of the grade criteria; that is the section the rewrite goes into.
     section = next((h for h in GRADE_SECTIONS if quote in plan["sections"].get(h, "")), None)
     if not section:
-        return None
+        return rejected("vague-criteria", "quote is not from the grade criteria")
     issue = VAGUE_ISSUE | {"section": section, "quote": quote, "reasoning": reasoning}
     if check_grade_criteria(course, with_draft(plan_text, issue, draft)):
-        return None
+        return rejected("vague-criteria", "the draft failed the rule re-check")
     return issue | {"draft": draft, "check": "Draft re-checked: the quoted text is in the plan, and the rewrite replaces it ✓"}
 
 
@@ -172,17 +185,21 @@ def judge_criteria(drafter, course_text, plan_text, course, plan):
     Returns the AI issue (with a rewrite), None when they are, or an "AI check failed" issue."""
     if not any(h in plan["sections"] for h in GRADE_SECTIONS):
         return None  # nothing to judge; a missing grade is the grade-criteria rule's job
-    for _ in range(ATTEMPTS):
+    for attempt in range(1, ATTEMPTS + 1):
         verdict = check_vague_answer(drafter.draft("vague-criteria", course_text, plan_text), course, plan, plan_text)
         if verdict is not None:
+            log.info("draft   %-15s accepted on try %d (%s)", "vague-criteria", attempt, "vague" if verdict else "concrete")
             return verdict or None
+    log.warning("draft   %-15s AI check failed after %d tries", "vague-criteria", ATTEMPTS)
     return VAGUE_ISSUE | {"title": "Grade criteria couldn't be checked", "draft": None, "check": FAILED}
 
 
 def add_draft(issue, drafter, course_text, plan_text, course, plan):
     """Ask the drafter for this issue's draft (one retry) and return the issue with "draft" and "check" set."""
-    for _ in range(ATTEMPTS):
+    for attempt in range(1, ATTEMPTS + 1):
         fields = check_answer(drafter.draft(issue["id"], course_text, plan_text), issue, course, plan, plan_text)
         if fields:
+            log.info("draft   %-15s accepted on try %d", issue["id"], attempt)
             return issue | fields
+    log.warning("draft   %-15s AI check failed after %d tries", issue["id"], ATTEMPTS)
     return issue | {"draft": None, "check": FAILED}

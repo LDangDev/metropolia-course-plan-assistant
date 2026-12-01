@@ -14,7 +14,9 @@ Two drafters: MockDrafter (the default) and OpenAIDrafter (when OPENAI_API_KEY i
 """
 
 import json
+import logging
 import os
+import time
 
 from course_plan.parser import parse_course, parse_plan
 from course_plan.rules import GRADE_SECTIONS, HOURS_PER_CREDIT, grade_of
@@ -172,6 +174,8 @@ PROMPTS = {
     ),
 }
 
+log = logging.getLogger(__name__)
+
 DEFAULT_MODEL = "gpt-5.4-mini"  # a cheap current model; the evaluation (ticket #11) confirms or changes it
 
 
@@ -190,6 +194,7 @@ class OpenAIDrafter:
 
     def draft(self, kind, course_text, plan_text):
         texts = f"Course description:\n{course_text}\n\nImplementation plan:\n{plan_text}"
+        start = time.monotonic()
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -199,12 +204,20 @@ class OpenAIDrafter:
                     {"role": "user", "content": f"{PROMPTS[kind]}\n\n{texts}"},
                 ],
             )
-        except self.api_error:
+        except self.api_error as error:
+            # The type and HTTP status only: OpenAI's message for a wrong key quotes part of the key.
+            status = getattr(error, "status_code", None) or "no status"
+            log.warning("openai  %-15s %s  ERROR  %s (%s)", kind, self.model, type(error).__name__, status)
             return ""  # a failed call counts as a failed answer: retried once, then "AI check failed"
-        if response.usage:
-            self.usage.append(
-                {"kind": kind, "input_tokens": response.usage.prompt_tokens, "output_tokens": response.usage.completion_tokens}
-            )
+        usage = response.usage
+        if usage:
+            self.usage.append({"kind": kind, "input_tokens": usage.prompt_tokens, "output_tokens": usage.completion_tokens})
+        log.info(
+            "openai  %-15s %s  ok  %.1fs  in %s / out %s tokens  finish: %s",
+            kind, self.model, time.monotonic() - start,
+            usage.prompt_tokens if usage else "?", usage.completion_tokens if usage else "?",
+            response.choices[0].finish_reason,
+        )
         return response.choices[0].message.content or ""
 
 

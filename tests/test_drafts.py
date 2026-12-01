@@ -125,6 +125,19 @@ def test_a_quote_not_found_in_the_plan_is_rejected():
     assert workload["check"].startswith(FAILED)
 
 
+def test_the_log_says_why_each_try_was_rejected(caplog):
+    invented = json.dumps({"quote": "Three weeks of lectures.", "draft": "Total workload 135 h."})
+    drafter = FakeDrafter(workload=["not json", invented], weightings=["not json", GOOD_WEIGHTINGS])
+
+    with caplog.at_level("INFO"):
+        review(COURSE, PLAN, drafter)
+
+    assert "draft   workload        rejected: not a JSON object" in caplog.text
+    assert "draft   workload        rejected: quote not found in the plan" in caplog.text
+    assert "draft   workload        AI check failed after 2 tries" in caplog.text
+    assert "draft   weightings      accepted on try 2" in caplog.text
+
+
 def test_drafted_hours_outside_the_tolerance_are_rejected():
     too_many = json.dumps({"quote": "Two weeks of lectures and assignments.", "draft": "Total workload 200 h: lectures 100 h, project 100 h."})
     drafter = FakeDrafter(workload=[too_many, too_many], weightings=[GOOD_WEIGHTINGS])

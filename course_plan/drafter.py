@@ -154,8 +154,11 @@ PROMPTS = {
     ),
     "ai-use": (
         "The plan doesn't say whether students may use AI. Recommend one of four levels for this course, with a "
-        "one-sentence reason based on the plan's own assignments, and write a short statement to students for each "
-        "level. Every sentence of a statement that mentions AI must write \"AI\" in capitals and use only its own "
+        "one-sentence reason that names one of the plan's own assessed parts and says why that level suits it. "
+        "\"The plan doesn't restrict AI\" is not a reason: the plan saying nothing is the problem you are fixing. "
+        "Then write a statement to students for each level: two or three sentences that name the assessed parts "
+        "the plan lists and tell students what they may or must do, for example how to report AI use. A bare "
+        "\"AI allowed.\" is too short. Every sentence of a statement that mentions AI must write \"AI\" in capitals and use only its own "
         "level's words: not_allowed says \"not allowed\"; report says \"allowed\" and \"must be reported\"; "
         "free says \"allowed\" and never \"not allowed\", \"reported\" or \"required\"; required says \"required\" "
         "and never \"not allowed\" or \"must be reported\". "

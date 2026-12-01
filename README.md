@@ -43,6 +43,13 @@ python3 -m venv .venv
 .venv/bin/python app.py        # then open http://127.0.0.1:5001
 ```
 
+To run a second copy (an agent's own, say) without touching a server that is already running, set `PORT` (the default is 5001). To keep a copy of the terminal log, which shows each OpenAI call and whether it succeeded, pipe the output through `tee` into the git-ignored `logs/` folder. The terminal output stays the same:
+
+```sh
+mkdir -p logs
+PORT=5055 .venv/bin/python app.py 2>&1 | tee logs/app-5055.log   # http://127.0.0.1:5055
+```
+
 Run the tests with `.venv/bin/python -m pytest`. They never call OpenAI.
 
 Without a key the app uses a mock drafter and says so ("Mock AI: sample drafts"). To use OpenAI, copy `.env.example` to `.env` and fill in your own key. The app and the evaluation script read `.env` when they start (git ignores it):

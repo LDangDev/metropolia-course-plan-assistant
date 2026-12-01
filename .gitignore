@@ -22,3 +22,6 @@ evaluation/results/*-mock.json
 .claude/worktrees/
 .playwright-mcp/
 .impeccable/
+
+# Local run logs (see "Run it" in README.md)
+logs/

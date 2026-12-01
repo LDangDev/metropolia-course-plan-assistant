@@ -58,3 +58,8 @@ Keep branches short-lived and aim to merge within a week.
 - Secrets stay out of git. Keys live in your shell environment or in `.env`, which git ignores. `.env.example` holds the variable names with empty values.
 - Real names, emails and other personal data stay out of git, in code, test data and docs alike.
 - Commit messages have no `Co-Authored-By` trailer. This is the author's standing preference.
+
+## Running the app
+
+- To run your own copy without touching a server that is already running, use another port and keep its log: see "Run it" in [`README.md`](README.md).
+- The dev server reloads on save, so install a new dependency before importing it. An import added before the install crashed the author's running server.

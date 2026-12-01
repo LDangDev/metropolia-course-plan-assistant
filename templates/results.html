@@ -18,6 +18,8 @@
         <div><dt>Found by</dt><dd><span class="origin origin-{{ issue.origin }}">{{ "Rule" if issue.origin == "rule" else "AI" }}</span></dd></div>
         {% if issue.source %}
         <div><dt>Source</dt><dd><a class="source" href="{{ issue.source.url }}">{{ issue.source.label }}</a></dd></div>
+        {% elif issue.reasoning %}
+        <div><dt>Reasoning</dt><dd>{{ issue.reasoning }}</dd></div>
         {% endif %}
       </dl>
       <div class="panes">

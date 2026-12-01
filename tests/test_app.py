@@ -61,6 +61,20 @@ def test_in_mock_mode_the_example_renders_drafts_and_the_mock_label(client):
     assert "AI check failed" not in page
 
 
+def test_the_examples_vague_grade_1_is_an_ai_issue_with_reasoning_instead_of_a_source(client):
+    page = client.post("/check", data={"course": EXAMPLE_COURSE, "plan": EXAMPLE_PLAN}).get_data(as_text=True)
+    start = page.index('id="issue-vague-criteria"')
+    vague = page[start:page.index("</section>", start)]
+
+    assert "Should fix" in vague
+    assert '<span class="origin origin-ai">AI</span>' in vague
+    assert "Reasoning" in vague
+    assert 'class="source"' not in vague
+    assert "The student has done the work." in vague
+    assert "AI draft" in vague
+    assert "Draft re-checked" in vague
+
+
 def test_the_mock_label_is_on_the_input_page_too(client):
     assert "Mock AI: sample drafts" in client.get("/").get_data(as_text=True)
 

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="shell shell-input">
+  <main class="card">
+    <h1>Implementation plan checker for Metropolia teachers</h1>
+    <hr>
+    <p class="lead">Paste the course description and your implementation plan. The checks find the missing parts and cite the Metropolia rule each one comes from.</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('check') }}">
+      <div class="field">
+        <label for="course">Course description</label>
+        <span class="hint" id="course-hint">From the curriculum: Credits, Objective, Content</span>
+        <textarea id="course" name="course" rows="6" aria-describedby="course-hint">{{ course }}</textarea>
+      </div>
+      <div class="field">
+        <label for="plan">Implementation plan</label>
+        <span class="hint" id="plan-hint">Every section of the implementation, from Learning outcomes to Exam dates</span>
+        <textarea id="plan" name="plan" rows="12" aria-describedby="plan-hint">{{ plan }}</textarea>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Check the plan</button>
+        <button type="button" class="btn" id="load-example">Load example</button>
+        <span class="hint">The example is an invented 5 cr course.</span>
+      </div>
+    </form>
+  </main>
+  <aside class="card side" aria-labelledby="checks-h">
+    <h2 id="checks-h">Checks</h2>
+    <p class="hint">Each one cites the Metropolia rule it comes from.</p>
+    <ul class="rows">
+      {% for check in checks %}
+      <li>{{ check.label }}<a class="source" href="{{ check.source.url }}">{{ check.source.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </aside>
+</div>
+<script>
+  document.getElementById("load-example").addEventListener("click", function () {
+    document.getElementById("course").value = {{ example_course|tojson }};
+    document.getElementById("plan").value = {{ example_plan|tojson }};
+  });
+</script>
+{% endblock %}

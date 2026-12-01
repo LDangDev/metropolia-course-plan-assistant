@@ -13,10 +13,11 @@ from course_plan.parser import (
     APPROVED_FAILED,
     ASSESSMENT,
     CONTENT,
+    CREDITS_HEADING,
     EXAM_DATES,
-    GRADE_HEADINGS,
     LEARNING_OUTCOMES,
     WORKLOAD,
+    missing_grades,
     read_credits,
 )
 
@@ -118,7 +119,7 @@ def check_grade_criteria(course, plan):
     approved_failed = sections.get(APPROVED_FAILED, "")
     if approved_failed and not re.search(r"\bnot used\b", approved_failed, re.IGNORECASE):
         return None  # a pass/fail course needs no criteria for 1, 3 and 5
-    missing = {grade: h for grade, h in GRADE_HEADINGS.items() if h not in sections}
+    missing = missing_grades(sections)
     if not missing:
         return None
     grades = ", ".join(missing)
@@ -189,7 +190,7 @@ AI_LEVEL_HINTS = {
     "free": "No need to report",
     "required": "AI is part of the tasks",
 }
-MENTIONS_AI = re.compile(r"\bAI\b|[Aa]rtificial intelligence|(?i:chatgpt|copilot)")
+MENTIONS_AI = re.compile(r"\bAI\b|[Aa]rtificial intelligence|\b(?i:chatgpt|copilot|gemini|claude|language models?|llms?)\b")
 MUST_REPORT = re.compile(r"must (?:be )?report|required to report")
 
 
@@ -237,7 +238,7 @@ def check_credits(course, plan):
     return make_issue(
         id="credits",
         severity="must",
-        section="Credits",
+        section=CREDITS_HEADING,
         mode="replace",
         title="Credits don't match the course",
         quote=header_line,

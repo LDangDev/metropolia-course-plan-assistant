@@ -316,8 +316,18 @@ def test_a_level_stated_without_the_word_ai_but_naming_a_tool_counts():
         "Using ChatGPT is allowed, but you must report it.",
         "Copilot is allowed.",
         "chatgpt is allowed.",
+        "Gemini is not allowed.",
+        "Claude is allowed.",
+        "Using a language model is allowed, but you must report it.",
+        "Large language models are not allowed.",
     ):
         assert issues_with_id(with_ai_use(statement), "ai-use") == [], statement
+
+
+def test_a_tool_name_inside_another_word_is_not_an_ai_mention():
+    statement = "AI use is allowed. Hallmark tasks are not allowed to be late."  # "llm" inside "Hallmark"
+
+    assert issues_with_id(with_ai_use(statement), "ai-use") == []
 
 
 def test_weightings_in_a_sentence_that_mentions_passing_still_count():

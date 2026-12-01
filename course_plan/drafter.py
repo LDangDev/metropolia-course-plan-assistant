@@ -18,7 +18,7 @@ import logging
 import os
 import time
 
-from course_plan.parser import ASSESSMENT, GRADE_HEADINGS, LEARNING_OUTCOMES, WORKLOAD, parse_course, parse_plan
+from course_plan.parser import ASSESSMENT, GRADE_HEADINGS, LEARNING_OUTCOMES, WORKLOAD, missing_grades, parse_course, parse_plan
 from course_plan.rules import HOURS_PER_CREDIT, credits_of, sentences, weightings
 
 # Share of the total hours per activity in the mock workload draft.
@@ -71,7 +71,7 @@ def criteria_from_outcomes(grade, plan):
 
 def mock_grade_criteria(course_text, plan_text):
     plan = parse_plan(plan_text)
-    missing = [grade for grade, heading in GRADE_HEADINGS.items() if heading not in plan["sections"]]
+    missing = list(missing_grades(plan["sections"]))
     return {"quote": "", "criteria": {grade: criteria_from_outcomes(grade, plan) for grade in missing}}
 
 
@@ -140,13 +140,13 @@ SYSTEM_PROMPT = (
 
 PROMPTS = {
     "workload": (
-        "The plan's \"Student workload\" section gives no hours, or hours far from credits × 27. Draft that section: "
+        f"The plan's \"{WORKLOAD}\" section gives no hours, or hours far from credits × 27. Draft that section: "
         "start with \"Total workload N h\", where N is the credits stated in the texts × 27, then break N down into "
         "hours per learning activity the plan describes, adding up to N. "
         'Answer: {"quote": the current Student workload text, or "" if there is none, "draft": the new section text}.'
     ),
     "weightings": (
-        "Draft weightings for the assessed parts that the plan's \"Assessment methods and criteria\" section already "
+        f"Draft weightings for the assessed parts that the plan's \"{ASSESSMENT}\" section already "
         "lists. Give each part a percentage, and make them sum to exactly 100%. Then add one separate sentence with "
         "the passing threshold, for example \"To pass the course, you need at least 50% of the total points.\" "
         "If the section already has percentages that don't sum to 100%, quote that passage and give the corrected one. "

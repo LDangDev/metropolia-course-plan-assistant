@@ -31,7 +31,8 @@ PLAN_HEADINGS = [
     EXAM_DATES,
 ]
 
-COURSE_HEADINGS = ["Credits", "Objective", "Content"]
+CREDITS_HEADING = "Credits"  # the course description's credits section
+COURSE_HEADINGS = [CREDITS_HEADING, "Objective", "Content"]
 
 CREDITS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:cr|credits?|op)\b", re.IGNORECASE)
 
@@ -67,7 +68,12 @@ def read_credits(text):
 
 def parse_course(text):
     _, sections = split_sections(text, COURSE_HEADINGS)
-    return {"credits": read_credits(sections.get("Credits")), "sections": sections}
+    return {"credits": read_credits(sections.get(CREDITS_HEADING)), "sections": sections}
+
+
+def missing_grades(sections):
+    """{grade: heading} for each of the grade criteria sections that `sections` lacks."""
+    return {grade: h for grade, h in GRADE_HEADINGS.items() if h not in sections}
 
 
 def parse_plan(text):

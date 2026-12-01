@@ -261,7 +261,11 @@ def test_vague_grade_1_criteria_are_flagged_by_the_ai_with_a_rewrite():
     assert vague["reasoning"].startswith("Grades 3 and 5 name concrete chart skills")
     assert vague["source"] is None
     assert vague["draft"] == "With guidance, the student can build a simple bar chart that is mostly correct."
-    assert vague["check"].startswith("Draft re-checked")
+    # No rule can say whether a rewrite is concrete, so the line claims only what was checked.
+    assert vague["check"] == (
+        "Draft re-checked: the quote is copied exactly from the grade 1 criteria, and grade 1 still has criteria ✓. "
+        "Whether the rewrite is concrete enough is the AI's judgement."
+    )
 
 
 def test_concrete_criteria_are_not_flagged():

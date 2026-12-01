@@ -166,7 +166,12 @@ def check_vague_answer(raw, course, plan, plan_text):
     issue = VAGUE_ISSUE | {"section": section, "quote": quote, "reasoning": reasoning}
     if check_grade_criteria(course, with_draft(plan_text, issue, draft)):
         return rejected("vague-criteria", "the draft failed the rule re-check")
-    return issue | {"draft": draft, "check": "Draft re-checked: the quoted text is in the plan, and the rewrite replaces it ✓"}
+    grade = grade_of(section)
+    return issue | {
+        "draft": draft,
+        "check": f"Draft re-checked: the quote is copied exactly from the grade {grade} criteria, and grade {grade} still has criteria ✓. "
+        "Whether the rewrite is concrete enough is the AI's judgement.",
+    }
 
 
 VAGUE_ISSUE = {

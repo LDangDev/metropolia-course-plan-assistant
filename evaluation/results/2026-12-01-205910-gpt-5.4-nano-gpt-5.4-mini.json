@@ -1,0 +1,530 @@
+{
+  "started": "2026-12-01-205910",
+  "cap_usd": 1.0,
+  "prices": {
+    "gpt-5.4-nano": [
+      0.2,
+      1.25
+    ],
+    "gpt-5.4-mini": [
+      0.75,
+      4.5
+    ]
+  },
+  "estimate_usd": {
+    "gpt-5.4-nano": 0.1367,
+    "gpt-5.4-mini": 0.493
+  },
+  "total_cost_usd": 0.0319,
+  "models": {
+    "gpt-5.4-nano": {
+      "plans_run": 12,
+      "requests": 26,
+      "first_try_pass_rate": 0.692,
+      "retries": 8,
+      "flags": 1,
+      "false_alarms": 1,
+      "missed_gaps": 1,
+      "input_tokens": 18819,
+      "output_tokens": 4474,
+      "cost_usd": 0.0094,
+      "seconds_per_check": 4.93,
+      "stopped_at_cap": false,
+      "plans": [
+        {
+          "name": "clean-data-vis",
+          "expected": [],
+          "found": [],
+          "missed": [],
+          "unexpected": [],
+          "requests": 1,
+          "first_try_passes": 0,
+          "retries": 1,
+          "flags": 0,
+          "input_tokens": 1148,
+          "output_tokens": 185,
+          "seconds": 3.15,
+          "cost_usd": 0.00046085
+        },
+        {
+          "name": "clean-web",
+          "expected": [],
+          "found": [
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [
+            "vague-criteria"
+          ],
+          "requests": 1,
+          "first_try_passes": 1,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 533,
+          "output_tokens": 183,
+          "seconds": 2.1,
+          "cost_usd": 0.00033535000000000005
+        },
+        {
+          "name": "no-hours",
+          "expected": [
+            "workload"
+          ],
+          "found": [
+            "workload"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1097,
+          "output_tokens": 70,
+          "seconds": 2.3,
+          "cost_usd": 0.0003069
+        },
+        {
+          "name": "no-weightings",
+          "expected": [
+            "weightings"
+          ],
+          "found": [
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 1,
+          "retries": 1,
+          "flags": 0,
+          "input_tokens": 1710,
+          "output_tokens": 157,
+          "seconds": 2.94,
+          "cost_usd": 0.00053825
+        },
+        {
+          "name": "weights-not-100",
+          "expected": [
+            "weightings"
+          ],
+          "found": [
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1084,
+          "output_tokens": 60,
+          "seconds": 2.23,
+          "cost_usd": 0.0002918
+        },
+        {
+          "name": "no-ai-rule",
+          "expected": [
+            "ai-use"
+          ],
+          "found": [
+            "ai-use"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1180,
+          "output_tokens": 403,
+          "seconds": 4.43,
+          "cost_usd": 0.00073975
+        },
+        {
+          "name": "missing-grade-5",
+          "expected": [
+            "grade-criteria"
+          ],
+          "found": [
+            "grade-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 0,
+          "retries": 2,
+          "flags": 0,
+          "input_tokens": 2176,
+          "output_tokens": 296,
+          "seconds": 4.96,
+          "cost_usd": 0.0008052000000000001
+        },
+        {
+          "name": "missing-grades-1-and-3",
+          "expected": [
+            "grade-criteria"
+          ],
+          "found": [
+            "grade-criteria",
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [
+            "vague-criteria"
+          ],
+          "requests": 2,
+          "first_try_passes": 1,
+          "retries": 1,
+          "flags": 1,
+          "input_tokens": 1474,
+          "output_tokens": 445,
+          "seconds": 5.18,
+          "cost_usd": 0.00085105
+        },
+        {
+          "name": "vague-grade-1",
+          "expected": [
+            "vague-criteria"
+          ],
+          "found": [],
+          "missed": [
+            "vague-criteria"
+          ],
+          "unexpected": [],
+          "requests": 1,
+          "first_try_passes": 0,
+          "retries": 1,
+          "flags": 0,
+          "input_tokens": 1122,
+          "output_tokens": 242,
+          "seconds": 3.04,
+          "cost_usd": 0.0005269
+        },
+        {
+          "name": "no-hours-no-ai",
+          "expected": [
+            "workload",
+            "ai-use"
+          ],
+          "found": [
+            "ai-use",
+            "workload",
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [
+            "vague-criteria"
+          ],
+          "requests": 3,
+          "first_try_passes": 2,
+          "retries": 1,
+          "flags": 0,
+          "input_tokens": 2447,
+          "output_tokens": 1134,
+          "seconds": 12.52,
+          "cost_usd": 0.0019069
+        },
+        {
+          "name": "no-weightings-no-ai-vague",
+          "expected": [
+            "weightings",
+            "ai-use",
+            "vague-criteria"
+          ],
+          "found": [
+            "ai-use",
+            "weightings",
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 3,
+          "first_try_passes": 2,
+          "retries": 1,
+          "flags": 0,
+          "input_tokens": 2292,
+          "output_tokens": 668,
+          "seconds": 7.63,
+          "cost_usd": 0.0012934
+        },
+        {
+          "name": "four-gaps",
+          "expected": [
+            "workload",
+            "weightings",
+            "ai-use",
+            "grade-criteria"
+          ],
+          "found": [
+            "ai-use",
+            "workload",
+            "grade-criteria",
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 5,
+          "first_try_passes": 5,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 2556,
+          "output_tokens": 631,
+          "seconds": 8.64,
+          "cost_usd": 0.00129995
+        }
+      ]
+    },
+    "gpt-5.4-mini": {
+      "plans_run": 12,
+      "requests": 26,
+      "first_try_pass_rate": 0.885,
+      "retries": 3,
+      "flags": 2,
+      "false_alarms": 0,
+      "missed_gaps": 0,
+      "input_tokens": 15977,
+      "output_tokens": 2343,
+      "cost_usd": 0.0225,
+      "seconds_per_check": 2.79,
+      "stopped_at_cap": false,
+      "plans": [
+        {
+          "name": "clean-data-vis",
+          "expected": [],
+          "found": [],
+          "missed": [],
+          "unexpected": [],
+          "requests": 1,
+          "first_try_passes": 1,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 574,
+          "output_tokens": 12,
+          "seconds": 0.72,
+          "cost_usd": 0.0004845
+        },
+        {
+          "name": "clean-web",
+          "expected": [],
+          "found": [],
+          "missed": [],
+          "unexpected": [],
+          "requests": 1,
+          "first_try_passes": 1,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 533,
+          "output_tokens": 12,
+          "seconds": 0.73,
+          "cost_usd": 0.00045375
+        },
+        {
+          "name": "no-hours",
+          "expected": [
+            "workload"
+          ],
+          "found": [
+            "workload"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1097,
+          "output_tokens": 55,
+          "seconds": 1.67,
+          "cost_usd": 0.00107025
+        },
+        {
+          "name": "no-weightings",
+          "expected": [
+            "weightings"
+          ],
+          "found": [
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1134,
+          "output_tokens": 74,
+          "seconds": 1.85,
+          "cost_usd": 0.0011835
+        },
+        {
+          "name": "weights-not-100",
+          "expected": [
+            "weightings"
+          ],
+          "found": [
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1084,
+          "output_tokens": 60,
+          "seconds": 1.76,
+          "cost_usd": 0.001083
+        },
+        {
+          "name": "no-ai-rule",
+          "expected": [
+            "ai-use"
+          ],
+          "found": [
+            "ai-use"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 2,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1180,
+          "output_tokens": 219,
+          "seconds": 2.62,
+          "cost_usd": 0.0018705
+        },
+        {
+          "name": "missing-grade-5",
+          "expected": [
+            "grade-criteria"
+          ],
+          "found": [
+            "grade-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 2,
+          "first_try_passes": 1,
+          "retries": 1,
+          "flags": 1,
+          "input_tokens": 1634,
+          "output_tokens": 38,
+          "seconds": 2.41,
+          "cost_usd": 0.0013965
+        },
+        {
+          "name": "missing-grades-1-and-3",
+          "expected": [
+            "grade-criteria"
+          ],
+          "found": [
+            "grade-criteria",
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [
+            "vague-criteria"
+          ],
+          "requests": 2,
+          "first_try_passes": 1,
+          "retries": 1,
+          "flags": 1,
+          "input_tokens": 1474,
+          "output_tokens": 372,
+          "seconds": 4.19,
+          "cost_usd": 0.0027795
+        },
+        {
+          "name": "vague-grade-1",
+          "expected": [
+            "vague-criteria"
+          ],
+          "found": [
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 1,
+          "first_try_passes": 1,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 561,
+          "output_tokens": 85,
+          "seconds": 1.12,
+          "cost_usd": 0.00080325
+        },
+        {
+          "name": "no-hours-no-ai",
+          "expected": [
+            "workload",
+            "ai-use"
+          ],
+          "found": [
+            "ai-use",
+            "workload"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 3,
+          "first_try_passes": 3,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1757,
+          "output_tokens": 287,
+          "seconds": 3.67,
+          "cost_usd": 0.00260925
+        },
+        {
+          "name": "no-weightings-no-ai-vague",
+          "expected": [
+            "weightings",
+            "ai-use",
+            "vague-criteria"
+          ],
+          "found": [
+            "ai-use",
+            "weightings",
+            "vague-criteria"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 3,
+          "first_try_passes": 3,
+          "retries": 0,
+          "flags": 0,
+          "input_tokens": 1762,
+          "output_tokens": 389,
+          "seconds": 4.17,
+          "cost_usd": 0.003072
+        },
+        {
+          "name": "four-gaps",
+          "expected": [
+            "workload",
+            "weightings",
+            "ai-use",
+            "grade-criteria"
+          ],
+          "found": [
+            "ai-use",
+            "workload",
+            "grade-criteria",
+            "weightings"
+          ],
+          "missed": [],
+          "unexpected": [],
+          "requests": 5,
+          "first_try_passes": 4,
+          "retries": 1,
+          "flags": 0,
+          "input_tokens": 3187,
+          "output_tokens": 740,
+          "seconds": 8.59,
+          "cost_usd": 0.00572025
+        }
+      ]
+    }
+  }
+}

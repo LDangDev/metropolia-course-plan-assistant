@@ -9,7 +9,7 @@
   <main class="card content" id="content">
     {% for issue in issues %}
     <section class="issue" id="issue-{{ issue.id }}" {% if not loop.first %}hidden{% endif %}>
-      <p class="eyebrow">Issue {{ loop.index }} of {{ issues|length }}</p>
+      <p class="eyebrow">Issue {{ loop.index }} of {{ issues|length }}{% if issue.id == "ai-use" %} <span class="most">Most important</span>{% endif %}</p>
       <h1>{{ issue.title }}</h1>
       <hr>
       <p class="lead">{{ issue.why }}</p>
@@ -20,6 +20,7 @@
         <div><dt>Source</dt><dd><a class="source" href="{{ issue.source.url }}">{{ issue.source.label }}</a></dd></div>
         {% endif %}
       </dl>
+      {% if issue.drafts %}{% include "_ai_level_picker.html" %}{% endif %}
       <div class="panes">
         <div>
           <h2>Current text</h2>
@@ -28,7 +29,7 @@
         {% if issue.draft %}
         <div>
           <h2>AI draft</h2>
-          <p class="draft">{{ issue.draft }}</p>
+          <p class="draft"{% if issue.level %} data-level="{{ issue.level }}"{% endif %}>{{ issue.draft }}</p>
           <p class="check">{{ issue.check }}</p>
         </div>
         {% elif issue.check %}

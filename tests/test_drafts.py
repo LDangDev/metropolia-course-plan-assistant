@@ -171,3 +171,66 @@ def test_no_draft_is_requested_for_exam_dates_or_credits():
     assert sorted(set(drafter.requests)) == ["weightings", "workload"]
     for flag in (issue(result, "credits"), issue(result, "sections")):
         assert "draft" not in flag
+
+
+# The AI-use statement: one call gives the recommended level, a reason and a statement per level.
+NO_AI_PLAN = PLAN.replace(" AI use is allowed, must be reported in each assignment.", "")
+FOUR_STATEMENTS = {
+    "not_allowed": "Using AI tools is not allowed in this course.",
+    "report": "AI tools are allowed, but their use must be reported in each assignment.",
+    "free": "AI tools are allowed in all assignments; you don't need to report their use.",
+    "required": "Using AI tools is required in the final project.",
+}
+GOOD_AI_USE = json.dumps({
+    "quote": "",
+    "level": "report",
+    "level_reason": "The weekly assignments are individual work, so AI help should be visible to the teacher.",
+    "drafts": FOUR_STATEMENTS,
+})
+
+
+def ai_use_drafter(*answers):
+    return FakeDrafter(workload=[GOOD_WORKLOAD], weightings=[GOOD_WEIGHTINGS], **{"ai-use": list(answers)})
+
+
+def test_a_good_four_level_ai_use_answer_is_kept_with_the_recommended_statement_as_the_draft():
+    ai_use = issue(review(COURSE, NO_AI_PLAN, ai_use_drafter(GOOD_AI_USE)), "ai-use")
+
+    assert ai_use["level"] == "report"
+    assert ai_use["level_reason"].startswith("The weekly assignments are individual work")
+    assert ai_use["drafts"] == FOUR_STATEMENTS
+    assert ai_use["draft"] == "AI tools are allowed, but their use must be reported in each assignment."
+    assert ai_use["mode"] == "append"
+    assert ai_use["section"] == "Learning Activities and AI Use"
+    assert ai_use["check"] == "Draft re-checked: each of the four statements names exactly its own level ✓"
+
+
+def with_statement(level, statement):
+    answer = json.loads(GOOD_AI_USE)
+    answer["drafts"][level] = statement
+    return json.dumps(answer)
+
+
+def test_an_ai_use_statement_naming_two_levels_is_retried_then_ai_check_failed():
+    two_levels = with_statement("free", "AI use is allowed. AI use is not allowed in the exam.")
+    drafter = ai_use_drafter(two_levels, two_levels)
+
+    ai_use = issue(review(COURSE, NO_AI_PLAN, drafter), "ai-use")
+
+    assert drafter.requests.count("ai-use") == 2
+    assert ai_use["draft"] is None
+    assert ai_use["check"].startswith(FAILED)
+
+
+def test_an_ai_use_statement_naming_no_level_or_the_wrong_level_is_rejected():
+    no_level = with_statement("report", "Think carefully about AI tools.")
+    wrong_level = with_statement("required", "AI tools are allowed.")
+    drafter = ai_use_drafter(no_level, wrong_level)
+
+    assert issue(review(COURSE, NO_AI_PLAN, drafter), "ai-use")["draft"] is None
+
+
+def test_the_ai_use_issue_is_first_even_with_drafts():
+    result = review(COURSE, NO_AI_PLAN.replace("Exam in week 7. One retake in week 9.", "-"), ai_use_drafter(GOOD_AI_USE))
+
+    assert [i["id"] for i in result["issues"]][0] == "ai-use"

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Refuses a commit that would leak a secret or break the tests.
+# Turn it on once per clone: git config core.hooksPath .githooks
+# Nothing here is piped, so no failing check can lose its exit status.
+
+refuse() {
+    echo "pre-commit: commit refused. $1" >&2
+    exit 1
+}
+
+command -v gitleaks >/dev/null 2>&1 ||
+    refuse "Gitleaks is not installed. See \"Before you commit\" in CONTRIBUTING.md."
+
+# Only the staged changes are scanned, so the key in the git-ignored .env is never read.
+gitleaks git --pre-commit --staged --redact --verbose --no-banner ||
+    refuse "Gitleaks found a secret in the staged changes, or could not scan them. See above."
+
+# A linked worktree has no .venv of its own: fall back to the main clone's.
+python=$PWD/.venv/bin/python
+[ -x "$python" ] || python=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)/.venv/bin/python
+[ -x "$python" ] ||
+    refuse "No .venv to run the tests with. Create it as in \"Run it\" in README.md."
+
+# Test what is being committed, not the working tree.
+snapshot=$(mktemp -d) || refuse "Could not create a temporary directory."
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/" || refuse "Could not copy the staged files."
+(cd "$snapshot" && "$python" -m pytest -q) || refuse "The tests failed on the staged files."

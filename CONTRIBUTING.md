@@ -11,8 +11,9 @@ These rules apply to everyone who works on this repository, people and AI agents
 
    The author merges it once the verdict is in and all checks are green.
    - Before pushing the branch and opening the PR, the author runs `/code-review` on it. Without that plugin, run an equivalent review on the same two axes.
+   - If a skill already ran that review on this branch (for example `/mattpocock-skills:implement` ends with one), don't run a separate `/code-review`. Use that review's result.
    - One reviewer checks the diff against the repo's documented standards (`CLAUDE.md` and this file). Another checks it against the issue it closes, if it closes one.
-   - The author fixes what the review finds inside the issue's scope and opens a new issue for the rest. The verdict goes in the PR description: what each reviewer found, what was fixed, and what became a new issue. If later commits change code the review covered, run the review again.
+   - The author fixes what the review finds inside the issue's scope and opens a new issue for the rest. The verdict goes in the PR description: what each reviewer found, what was fixed, and what became a new issue. This holds for a review a skill ran too: write its result and what it fixed into the PR description. If later commits change code the review covered, run the review again.
    - No paid review service runs on PRs, because the project has no budget for one.
 2. **Branch from `main`.** After every merge, start the next branch from the updated `main`, never from someone else's branch.
    - The exception is a spec built with `/mattpocock-skills:implement-spec`. There, each ticket branches from the spec's integration branch (`spec/<n>-<short-kebab>`), and the integration branch merges into `main` as one PR.
@@ -50,6 +51,9 @@ Keep branches short-lived and aim to merge within a week.
 
 ## Before you commit
 
+- Turn on the pre-commit hook once in each fresh clone: `git config core.hooksPath .githooks`. Before every commit, [`.githooks/pre-commit`](.githooks/pre-commit) runs Gitleaks on the staged changes, then the test suite on the staged files. If either fails, it refuses the commit and nothing is committed.
+  - The hook needs Gitleaks and the `.venv` from the README's "Run it". A linked worktree uses the main clone's `.venv` unless it has its own. Without Gitleaks it refuses every commit, so a missing scanner can't let a secret through. Install it with `brew install gitleaks`, or from the [Gitleaks releases](https://github.com/gitleaks/gitleaks/releases), then check that `gitleaks version` works.
+  - The hook doesn't read `.env`. Don't skip it with `git commit --no-verify`, and don't pipe its output: a pipe hides the exit code, which is how a Gitleaks warning was once ignored.
 - Run `.venv/bin/python -m pytest`. It must pass.
 - Secrets stay out of git. Keys live in your shell environment or in `.env`, which git ignores. `.env.example` holds the variable names with empty values.
 - Real names, emails and other personal data stay out of git, in code, test data and docs alike.

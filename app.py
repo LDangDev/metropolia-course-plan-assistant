@@ -8,7 +8,7 @@ from flask import Flask, render_template, request
 from course_plan.drafter import choose_drafter
 from course_plan.example import EXAMPLE_COURSE, EXAMPLE_PLAN
 from course_plan.review import review
-from course_plan.rules import CHECKS
+from course_plan.rules import AI_LEVEL_HINTS, AI_LEVELS, CHECKS
 
 SEVERITY_LABELS = {"must": "Must fix", "should": "Should fix", "suggestion": "Suggestion"}
 
@@ -17,6 +17,7 @@ def create_app(drafter=None):
     """`drafter` defaults to choose_drafter(); tests pass their own."""
     app = Flask(__name__)
     drafter = drafter or choose_drafter()
+    app.jinja_env.globals.update(ai_levels=AI_LEVELS, ai_level_hints=AI_LEVEL_HINTS)  # the AI-use level picker
 
     @app.context_processor
     def mock_label():

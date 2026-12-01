@@ -182,6 +182,13 @@ AI_LEVELS = {
     "free": "Allowed",
     "required": "Required",
 }
+# Short hints under each level in the results page's level picker.
+AI_LEVEL_HINTS = {
+    "not_allowed": "Students may not use AI",
+    "report": "Use it and say how",
+    "free": "No need to report",
+    "required": "AI is part of the tasks",
+}
 MENTIONS_AI = re.compile(r"\bAI\b|artificial intelligence")
 
 

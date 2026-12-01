@@ -17,9 +17,12 @@ issue id. The drafters then need an answer for that kind.
 import json
 
 from course_plan.rules import (
+    AI_LEVELS,
     GRADE_SECTIONS,
     HOURS_PER_CREDIT,
     THRESHOLD_WORDS,
+    ai_levels,
+    check_ai_use,
     check_grade_criteria,
     check_weightings,
     check_workload,
@@ -80,10 +83,33 @@ def validate_grade_criteria(answer, course, plan, issue):
     return {"draft": draft, "check": "Draft re-checked: criteria for grades 1, 3 and 5 are present ✓"}
 
 
+def validate_ai_use(answer, course, plan, issue):
+    """One answer holds the recommended level, a reason and a statement for each of the four levels.
+    Every statement must name exactly its own level, so switching level in the page swaps in a valid draft."""
+    level, reason, drafts = answer.get("level"), answer.get("level_reason"), answer.get("drafts")
+    if level not in AI_LEVELS or not isinstance(reason, str) or not reason.strip():
+        return None
+    if not isinstance(drafts, dict) or set(drafts) != set(AI_LEVELS):
+        return None
+    for key, statement in drafts.items():
+        if not isinstance(statement, str) or ai_levels(statement) != {key}:
+            return None
+    if check_ai_use(course, with_draft(plan, issue, drafts[level])):
+        return None
+    return {
+        "draft": drafts[level],
+        "check": "Draft re-checked: each of the four statements names exactly its own level ✓",
+        "level": level,
+        "level_reason": reason,
+        "drafts": drafts,
+    }
+
+
 VALIDATORS = {
     "workload": validate_workload,
     "weightings": validate_weightings,
     "grade-criteria": validate_grade_criteria,
+    "ai-use": validate_ai_use,
 }
 
 

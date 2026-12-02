@@ -67,7 +67,7 @@
     <p class="hint" aria-live="polite"><span id="decided">0</span> of {{ issues|length }} decided</p>
     <ul class="menu">
       {% for issue in issues %}
-      <li><button type="button" class="menu-item" data-issue="issue-{{ issue.id }}" {% if loop.first %}aria-current="true"{% endif %}>{{ issue.title }}<span class="hint">{{ severity_labels[issue.severity] }}<span class="decision"></span></span></button></li>
+      <li><button type="button" class="menu-item" data-issue="issue-{{ issue.id }}" {% if loop.first %}aria-current="true"{% endif %}><span class="decision-icon" aria-hidden="true"></span>{{ issue.title }}<span class="hint">{{ severity_labels[issue.severity] }}<span class="decision"></span></span></button></li>
       {% endfor %}
     </ul>
     {# The decisions live in the browser until here: the form sends the plan, the issues and the decisions. #}
@@ -92,6 +92,24 @@
   var menuItems = Array.from(document.querySelectorAll(".menu-item"));
   var decisions = {};  // issue id -> {action, text}; sent to /review by the form
   var STATUS = {accept: "Accepted", edit: "Edited and accepted", reject: "Rejected", seen: "Seen"};
+  // Decorative icons for the decision chips; the status text carries the meaning.
+  var ICONS = {
+    accept: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg>',
+    reject: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    seen: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>'
+  };
+
+  // How a decision looks: "Edited and accepted" looks like "Accepted".
+  function kindOf(action) { return action === "edit" ? "accept" : action; }
+
+  // A tinted chip for a decision.
+  function chip(action, withIcon) {
+    var el = document.createElement("span");
+    el.className = "chip chip-" + kindOf(action);
+    if (withIcon) el.innerHTML = ICONS[kindOf(action)];
+    el.append(STATUS[action]);
+    return el;
+  }
 
   // Show one issue at a time; the menu switches which one.
   function show(sectionId, moveFocus) {
@@ -131,9 +149,11 @@
     if (action !== "edit" && editBox) section.classList.remove("is-editing");
     var id = section.id.replace(/^issue-/, "");
     decisions[id] = {action: action, text: text};
-    section.querySelector(".status").textContent = STATUS[action];
-    menuItems.find(function (item) { return item.dataset.issue === section.id; })
-      .querySelector(".decision").textContent = " · " + STATUS[action];
+    section.querySelector(".status").replaceChildren(chip(action, true));
+    var row = menuItems.find(function (item) { return item.dataset.issue === section.id; });
+    row.dataset.decided = kindOf(action);  // the icon replaces the "›" arrow
+    row.querySelector(".decision-icon").innerHTML = ICONS[kindOf(action)];
+    row.querySelector(".decision").replaceChildren(chip(action, false));
     document.getElementById("decided").textContent = Object.keys(decisions).length;
     // Move on to the next issue that has no decision yet (if any).
     var next = menuItems.find(function (item) { return !decisions[item.dataset.issue.replace(/^issue-/, "")]; });
